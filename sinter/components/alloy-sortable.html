@@ -3,7 +3,7 @@
 
   <alloy-sortable data-sn-with="{ items: folders, keyOf: (f) => f.folder_id, nameOf: (f) => f.display_name, label: 'Folders' }"
                   data-sn-on-move="mv = $event.detail; run('folders-order')">
-    <a slot="item" data-grow data-sn-href="/folder/{$slot.item.folder_id}" data-sn-text="$slot.item.display_name"></a>
+    <a slot="item" data-tm-grow data-sn-href="/folder/{$slot.item.folder_id}" data-sn-text="$slot.item.display_name"></a>
   </alloy-sortable>
 
   The list renders in the first frame like the page's own markup: the rows are a data-sn-for over `items`, each row
@@ -46,22 +46,22 @@
 <template data-sn-props="{ items: readonly any[]; keyOf: (item: any) => string; nameOf?: (item: any) => string; label: string; resource?: string; field?: string; save?: string; disabled?: boolean; quiet?: boolean; text?: Partial<SortableText>; item: Slot<{ item: any; index: number }> }" data-sn-emits="{ move: Move; 'sort-error': SortError }">
   <div class="alloy-sortable" data-sn-state="{ lifted: '', via: '', dy: 0, lineKey: '', lineSide: '', status: '', instructions: '', error: '' }"
        data-sn-class="{ quiet: !!quiet, dragging: via === 'pointer' }">
-    <ul role="list" data-layout="stack" data-gap="none" data-sn-attr="{ 'aria-label': label }">
+    <ul role="list" data-tm-layout="stack" data-tm-gap="none" data-sn-attr="{ 'aria-label': label }">
       <template data-sn-for="(it, i) in items" data-sn-key="keyOf(it)">
-        <li data-layout="row" data-gap="none" data-wrap="none" data-align="center"
+        <li data-tm-layout="row" data-tm-gap="none" data-tm-wrap="none" data-tm-align="center"
             data-sn-let="{ k: keyOf(it), name: nameOf ? nameOf(it) : keyOf(it) }"
             data-sn-attr="{ 'data-al-key': k, 'data-al-lifted': lifted === k ? via : null, 'data-al-line': lineKey === k ? lineSide : null }"
             data-sn-style="{ '--al-dy': lifted === k && via === 'pointer' ? dy + 'px' : null }">
           <template data-sn-if="!disabled">
-            <button type="button" class="al-handle" data-variant="ghost" data-size="sm" data-icon="grip-vertical"
+            <button type="button" class="al-handle" data-tm-variant="ghost" data-tm-size="sm" data-tm-icon="grip-vertical"
                     data-sn-attr="{ 'aria-label': text?.handle ? text.handle(name) : 'Move ' + name, 'aria-description': instructions, 'aria-pressed': lifted === k ? 'true' : 'false' }"></button>
           </template>
-          <slot name="item" data-sn-with="{ item: it, index: i }"><span data-grow data-truncate data-sn-text="name"></span></slot>
+          <slot name="item" data-sn-with="{ item: it, index: i }"><span data-tm-grow data-tm-truncate data-sn-text="name"></span></slot>
         </li>
       </template>
     </ul>
-    <div class="al-status" data-sr-only role="status" data-sn-text="status"></div>
-    <template data-sn-if="error"><p role="alert" data-tone="danger" data-pad="xs" data-sn-text="error"></p></template>
+    <div class="al-status" data-tm-sr-only role="status" data-sn-text="status"></div>
+    <template data-sn-if="error"><p role="alert" data-tm-tone="danger" data-tm-pad="xs" data-sn-text="error"></p></template>
   </div>
 </template>
 <style>

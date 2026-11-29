@@ -32,36 +32,36 @@
 <template data-sn-props="{ lists: readonly any[]; listKey: (list: any) => string; listName?: (list: any) => string; items: readonly any[]; keyOf: (item: any) => string; nameOf?: (item: any) => string; group: string; label: string; resource?: string; field?: string; save?: string; disabled?: boolean; text?: Partial<BoardText>; item: Slot<{ item: any; index: number; list: any }>; list: Slot<{ list: any; count: number }> }" data-sn-emits="{ move: BoardMove; 'sort-error': BoardError }">
   <div class="alloy-board" data-sn-state="{ lifted: '', via: '', dx: 0, dy: 0, lineKey: '', lineSide: '', lineGroup: '', status: '', instructions: '', error: '' }"
        data-sn-class="{ dragging: via === 'pointer' }">
-    <div class="al-columns" role="group" data-layout="row" data-gap="md" data-align="start" data-wrap="none" data-scroll data-sn-attr="{ 'aria-label': label }">
+    <div class="al-columns" role="group" data-tm-layout="row" data-tm-gap="md" data-tm-align="start" data-tm-wrap="none" data-tm-scroll data-sn-attr="{ 'aria-label': label }">
       <template data-sn-for="l in lists" data-sn-key="listKey(l)">
-        <section class="al-column" data-layout="stack" data-gap="sm" data-pad="sm"
+        <section class="al-column" data-tm-layout="stack" data-tm-gap="sm" data-tm-pad="sm"
                  data-sn-let="{ g: listKey(l), title: listName ? listName(l) : listKey(l), cards: items.filter((x) => String(x[group]) === listKey(l)) }"
                  data-sn-attr="{ 'data-al-group': g, 'aria-label': title }">
           <slot name="list" data-sn-with="{ list: l, count: cards.length }">
-            <header data-layout="row" data-gap="sm" data-align="center" data-wrap="none">
-              <span data-caption data-truncate data-grow data-sn-text="title"></span>
-              <span data-badge data-sn-text="cards.length"></span>
+            <header data-tm-layout="row" data-tm-gap="sm" data-tm-align="center" data-tm-wrap="none">
+              <span data-tm-caption data-tm-truncate data-tm-grow data-sn-text="title"></span>
+              <span data-tm-badge data-sn-text="cards.length"></span>
             </header>
           </slot>
-          <ul role="list" data-layout="stack" data-gap="xs" data-sn-attr="{ 'aria-label': title, 'data-al-line': lineGroup === g && !cards.length ? 'empty' : null }">
+          <ul role="list" data-tm-layout="stack" data-tm-gap="xs" data-sn-attr="{ 'aria-label': title, 'data-al-line': lineGroup === g && !cards.length ? 'empty' : null }">
             <template data-sn-for="(it, i) in cards" data-sn-key="keyOf(it)">
-              <li data-layout="row" data-gap="none" data-wrap="none" data-align="start"
+              <li data-tm-layout="row" data-tm-gap="none" data-tm-wrap="none" data-tm-align="start"
                   data-sn-let="{ k: keyOf(it), name: nameOf ? nameOf(it) : keyOf(it) }"
                   data-sn-attr="{ 'data-al-key': k, 'data-al-lifted': lifted === k ? via : null, 'data-al-line': lineKey === k ? lineSide : null }"
                   data-sn-style="{ '--al-dx': lifted === k && via === 'pointer' ? dx + 'px' : null, '--al-dy': lifted === k && via === 'pointer' ? dy + 'px' : null }">
                 <template data-sn-if="!disabled">
-                  <button type="button" class="al-handle" data-variant="ghost" data-size="sm" data-icon="grip-vertical"
+                  <button type="button" class="al-handle" data-tm-variant="ghost" data-tm-size="sm" data-tm-icon="grip-vertical"
                           data-sn-attr="{ 'aria-label': text?.handle ? text.handle(name) : 'Move ' + name, 'aria-description': instructions, 'aria-pressed': lifted === k ? 'true' : 'false' }"></button>
                 </template>
-                <slot name="item" data-sn-with="{ item: it, index: i, list: l }"><span data-grow data-sn-text="name"></span></slot>
+                <slot name="item" data-sn-with="{ item: it, index: i, list: l }"><span data-tm-grow data-sn-text="name"></span></slot>
               </li>
             </template>
           </ul>
         </section>
       </template>
     </div>
-    <div class="al-status" data-sr-only role="status" data-sn-text="status"></div>
-    <template data-sn-if="error"><p role="alert" data-tone="danger" data-pad="xs" data-sn-text="error"></p></template>
+    <div class="al-status" data-tm-sr-only role="status" data-sn-text="status"></div>
+    <template data-sn-if="error"><p role="alert" data-tm-tone="danger" data-tm-pad="xs" data-sn-text="error"></p></template>
   </div>
 </template>
 <style>

@@ -22,7 +22,7 @@ design, the decisions and the open questions are in [docs/DESIGN.md](docs/DESIGN
 
 <alloy-sortable data-sn-with="{ items: tasks, keyOf: (t) => t.id, nameOf: (t) => t.title, label: 'Tasks',
                                 resource: 'tasks', field: 'rank', save: '/api/tasks/order' }">
-  <span slot="item" data-grow data-sn-text="$slot.item.title"></span>
+  <span slot="item" data-tm-grow data-sn-text="$slot.item.title"></span>
 </alloy-sortable>
 ```
 
@@ -40,11 +40,13 @@ the `move` event and send what that API wants (fixtures/manual.html).
 
 ## Install
 
-Not on npm yet: install a commit from GitHub, as a tarball (no git needed, the same in CI and a Docker build):
-
 ```sh
-npm install https://codeload.github.com/tiavision/sinter-alloy/tar.gz/<commit>
+npm install @tiavision/sinter-alloy
 ```
+
+It needs `@tiaforge-ui/sinter` 0.22 or later and `@tiaforge-ui/temper` 0.5 or later (the `data-tm-*` attributes) in
+the app. An unreleased commit installs from GitHub as a tarball:
+`npm install https://codeload.github.com/tiavision/sinter-alloy/tar.gz/<commit>`.
 
 ```js
 // vite.config.js
@@ -110,7 +112,7 @@ sort value that puts the item between its new neighbours), `alloy.moved(list, mo
                              listKey: (c) => c.id, listName: (c) => c.title, items: cards, keyOf: (c) => c.id,
                              nameOf: (c) => c.title, group: 'status', label: 'Tasks',
                              resource: 'cards', field: 'rank', save: '/api/cards/order' }">
-  <span slot="item" data-grow data-sn-text="$slot.item.title"></span>
+  <span slot="item" data-tm-grow data-sn-text="$slot.item.title"></span>
 </alloy-board>
 ```
 
@@ -252,7 +254,7 @@ It renders only the rows in view (and a few around them) between two spacers siz
 so the scrollbar is right, and keeps the first row in view where it was when rows change height or the list grows.
 Paging is sinter's: a resource in `append` mode is the list, and `end` (the view reached the last loaded row) is
 answered with `page(list, 'next')`. It is the scrolling box: give it a height. Before reaching for it, try temper's
-`data-lazy` (CSS only, every row stays in the page): it is enough up to a few thousand rows.
+`data-tm-lazy` (CSS only, every row stays in the page): it is enough up to a few thousand rows.
 
 ## The package
 
@@ -287,6 +289,26 @@ npx sinter check --strict
 npm run typecheck
 npm test
 ```
+
+## Releasing
+
+From GitHub: Actions → Release → Run workflow on `main`, with a version such as `0.2.0` (`0.2.0-rc.1` is a
+pre-release, published under npm's `next` tag). The workflow (`.github/workflows/release.yml`) runs CI in all three
+engines, commits "Release v<version>" on `main` with the version in `package.json` and its lockfile, tags it, publishes
+to npm with provenance and makes the GitHub release. Pull `main` afterwards.
+
+It publishes through npm's trusted publishing (OIDC, no token stored in GitHub), which npm lets a package set up only
+once the package exists. So the first version is published by hand, once:
+
+```sh
+git checkout main && git pull && npm ci && npm test
+npm login
+npm publish --access public
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+then on npmjs.com, the package's Settings → Trusted publishing → GitHub Actions: organization `tiavision`, repository
+`sinter-alloy`, workflow `release.yml`, no environment. Every later version goes through the workflow.
 
 ## License
 

@@ -30,6 +30,7 @@
     "sinter",
     "!sinter/sinter.components.d.ts",
     "docs",
+    "!docs/screenshots",
     "llms.txt",
     "README.md"
   ],
@@ -42,7 +43,7 @@
   },
   "peerDependencies": {
     "@tiaforge-ui/sinter": ">=0.22.0 <1",
-    "@tiaforge-ui/temper": ">=0.4.0 <1"
+    "@tiaforge-ui/temper": ">=0.5.0 <1"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
@@ -51,8 +52,8 @@
     "access": "public"
   },
   "devDependencies": {
-    "@tiaforge-ui/sinter": "0.22.1",
-    "@tiaforge-ui/temper": "0.4.0",
+    "@tiaforge-ui/sinter": "0.23.0",
+    "@tiaforge-ui/temper": "0.5.0",
     "@types/node": "26.6.6",
     "jsdom": "31.0.1",
     "lucide-static": "^1.70.0",

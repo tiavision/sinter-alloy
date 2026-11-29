@@ -387,7 +387,7 @@ test('date: the value in the page\'s language, the calendar under the field, key
   expect(await toggle.getAttribute('aria-expanded')).toBe('true');
   // under the field, starting where it starts (not under the button at its end), once it has finished opening (temper
   // scales it in, which moves its box meanwhile; on a slow machine the transition may not have started yet)
-  const f = (await page.locator('#date [data-field]').boundingBox())!;
+  const f = (await page.locator('#date [data-tm-field]').boundingBox())!;
   await expect.poll(async () => Math.abs((await pop.boundingBox())!.x - f.x)).toBeLessThan(1);
   expect((await pop.boundingBox())!.y).toBeGreaterThanOrEqual(f.y + f.height - 1);
   // the value's day has the focus; a Sunday-first American week; marks and today
@@ -486,7 +486,7 @@ test('palette: Ctrl+K opens it with the page\'s own commands; typing ranks; Ente
   const dialog = page.locator('.alloy-palette dialog');
   await expect.poll(() => dialog.evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('combobox');
-  const labels = () => page.$$eval('.alloy-palette [role="option"] [data-truncate]', (els) => els.map((e) => e.textContent));
+  const labels = () => page.$$eval('.alloy-palette [role="option"] [data-tm-truncate]', (els) => els.map((e) => e.textContent));
   await expect.poll(labels).toEqual(['Switch theme', 'Overview', 'Board', 'Split panes', 'Refresh mail']);
   await page.keyboard.type('boa');
   await expect.poll(labels).toEqual(['Board']);
@@ -499,7 +499,7 @@ test('palette: Ctrl+K opens it with the page\'s own commands; typing ranks; Ente
 test('palette: a page button runs, a page command emits pick, the server\'s answers join, recent first', async () => {
   const { page, check } = await open('palette/');
   const dialog = page.locator('.alloy-palette dialog');
-  const labels = () => page.$$eval('.alloy-palette [role="option"] [data-truncate]', (els) => els.map((e) => e.textContent));
+  const labels = () => page.$$eval('.alloy-palette [role="option"] [data-tm-truncate]', (els) => els.map((e) => e.textContent));
   // the button: its shortcut shown, clicked when picked; the focus goes back
   await page.locator('.alloy-palette > button').click();
   await page.keyboard.type('refresh');

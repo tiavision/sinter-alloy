@@ -1,0 +1,95 @@
+# A release, run from GitHub's UI: Actions → Release → Run workflow on main, with a version such as 0.2.0
+# (0.2.0-rc.1 is a pre-release: npm's `next` tag, a GitHub pre-release).
+#
+# CI in the three engines, then: the version into package.json and its lockfile, a commit "Release v<version>" on
+# main and the tag v<version> (pushed together), the package on npm with provenance, and the GitHub release.
+#
+# npm through trusted publishing (OIDC): no token in GitHub. npm sets that up only for a package that exists, so the
+# first version is published by hand (README, "Releasing"), then on npmjs.com: the package's Settings → Trusted
+# publishing → GitHub Actions, organization tiavision, repository sinter-alloy, workflow release.yml, no environment.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the v, e.g. 0.2.0 or 0.2.0-rc.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check the version
+    runs-on: ubuntu-latest
+    steps:
+      - name: on main, a new semver version
+        env:
+          VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then echo "::error::Run the release on main, not $REF"; exit 1; fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$VERSION' is not a version such as 0.2.0 or 0.2.0-rc.1"; exit 1
+          fi
+          if npm view "@tiavision/sinter-alloy@$VERSION" version 2>/dev/null | grep -q .; then
+            echo "::error::@tiavision/sinter-alloy@$VERSION is on npm already"; exit 1
+          fi
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the release commit, the tag, the GitHub release
+      id-token: write # npm's trusted publishing and the provenance statement
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          # Node 24 ships npm 11, which trusted publishing needs (11.5.1 or later)
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: the tag is new
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::The tag v$VERSION exists already"; exit 1
+          fi
+      - run: npm ci
+      - name: the version, committed and tagged
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "Release v$VERSION"
+          git tag -a "v$VERSION" -m "v$VERSION"
+      - name: the package's contents
+        run: npm pack --dry-run
+      # main and the tag in one push: both or neither (main moved meanwhile: nothing is pushed, nothing published)
+      - run: git push --atomic origin HEAD:main "v$VERSION"
+      - name: npm
+        run: |
+          case "$VERSION" in
+            *-*) npm publish --access public --provenance --tag next ;;
+            *) npm publish --access public --provenance ;;
+          esac
+      - name: the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=''
+          case "$VERSION" in *-*) pre='--prerelease' ;; esac
+          gh release create "v$VERSION" --verify-tag --generate-notes --title "v$VERSION" $pre
