@@ -122,12 +122,14 @@ async function open(path: string, options = {}): Promise<{ page: Page; check: ()
   const ctx = await browser.newContext(options);
   const page = await ctx.newPage();
   const errors: string[] = [];
+  // Chromium's note when a navigation (a range written to the URL twice in a row, a link followed from the palette)
+  // interrupts the last one's view transition: the page is right, the transition is skipped. It comes as a console
+  // error or, as an unhandled rejection of the transition's promise, a page error
+  const skipped = (text: string) => text.startsWith('Transition was aborted because of invalid state');
   page.on('console', (m) => {
-    // Chromium's note when a navigation (a range written to the URL twice in a row) interrupts the last one's view
-    // transition: the page is right, the transition is skipped
-    if (m.type() === 'error' && !m.text().includes('500') && !m.text().startsWith('Transition was aborted because of invalid state')) errors.push(m.text());
+    if (m.type() === 'error' && !m.text().includes('500') && !skipped(m.text())) errors.push(m.text());
   });
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => { if (!skipped(e.message)) errors.push(e.message); });
   await page.addInitScript(() => {
     (window as unknown as { __v: string[] }).__v = [];
     document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: string[] }).__v.push(`${e.violatedDirective} ${e.blockedURI}`));
