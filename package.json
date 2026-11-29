@@ -1,6 +1,6 @@
 {
   "name": "@tiavision/sinter-alloy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opinionated sinter components for what needs a script: sortable lists and boards first, then pickers, a command palette, long lists and split panes. Built for temper, first used by caley.",
   "license": "MIT",
   "author": "Tia Heinrich",
