@@ -48,7 +48,7 @@ beforeAll(async () => {
     ],
     build: {
       outDir: dist, emptyOutDir: true,
-      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual'].map((n) => [n, join(a.root, `${n}.html`)])) },
+      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop'].map((n) => [n, join(a.root, `${n}.html`)])) },
     },
   });
   server = createServer((req, res) => {
@@ -135,7 +135,7 @@ async function open(path: string, options = {}): Promise<{ page: Page; check: ()
     document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: string[] }).__v.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   await page.goto(base + path);
-  await page.waitForSelector('li[data-al-key], [role="separator"], .alloy-date, .alloy-palette, .alloy-virtual');
+  await page.waitForSelector('li[data-al-key], [role="separator"], .alloy-date, .alloy-palette, .alloy-virtual, [data-al-drag]');
   // the scripts have connected: a handle has its description, or (a split page) the page module has loaded
   await page.waitForFunction(() => !!document.querySelector('.al-handle[aria-description]') || !document.querySelector('.al-handle'));
   await page.waitForLoadState('networkidle');
@@ -367,6 +367,98 @@ test('split under style-src \'self\' alone: the first frame\'s size attribute is
   expect(violations).toEqual([]);
   await page.evaluate(() => localStorage.clear());
   await ctx.close();
+});
+
+// ── drop ──
+
+/** the centre of an element, in page coordinates */
+async function centre(page: Page, sel: string) {
+  const b = (await page.locator(sel).boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+test('drop: a mouse drag onto a target moves the item, the row\'s click does not fire; marked items go together', async () => {
+  const { page, check } = await open('drop/');
+  const log = page.locator('#log');
+  const m1 = await centre(page, '[data-al-drag="m1"]'), inbox = await centre(page, '[data-al-drop="inbox"]');
+  await page.mouse.move(m1.x, m1.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(m1.x + (inbox.x - m1.x) * i / 6, m1.y + (inbox.y - m1.y) * i / 6);
+  await expect.poll(() => page.locator('[data-al-drop="inbox"]').getAttribute('data-tm-drop')).toBe('inside');
+  expect(await page.locator('[data-al-drag="m1"]').getAttribute('data-tm-lifted')).toBe('');
+  expect(await page.locator('.al-ghost').count()).toBe(0); // one item: no label
+  await page.mouse.up();
+  await expect.poll(() => log.textContent()).toBe('m1→inbox');
+  await page.waitForTimeout(100);
+  expect(await log.textContent()).toBe('m1→inbox'); // not 'open m1'
+  expect(await page.locator('[data-tm-lifted], [data-tm-drop]').count()).toBe(0);
+  // a marked row takes the marked ones along, with a label
+  const m2 = await centre(page, '[data-al-drag="m2"]'), trash = await centre(page, '[data-al-drop="trash"]');
+  await page.mouse.move(m2.x, m2.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(m2.x + (trash.x - m2.x) * i / 6, m2.y + (trash.y - m2.y) * i / 6);
+  await expect.poll(() => page.locator('.al-ghost').textContent()).toBe('2 messages');
+  await page.mouse.up();
+  await expect.poll(() => log.textContent()).toBe('m2,m3→trash');
+  // a plain click still opens a row
+  await page.locator('[data-al-drag="m3"]').click();
+  await expect.poll(() => log.textContent()).toBe('open m3');
+  await check();
+});
+
+test('drop: a refused target and Escape cancel', async () => {
+  const { page, check } = await open('drop/');
+  const log = page.locator('#log');
+  const m1 = await centre(page, '[data-al-drag="m1"]'), archive = await centre(page, '[data-al-drop="archive"]');
+  await page.mouse.move(m1.x, m1.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(m1.x + (archive.x - m1.x) * i / 6, m1.y + (archive.y - m1.y) * i / 6);
+  await expect.poll(() => page.locator('[data-al-drop="archive"]').getAttribute('aria-disabled')).toBe('true');
+  expect(await page.locator('[data-al-drop="archive"]').getAttribute('data-tm-drop')).toBeNull();
+  await page.mouse.up();
+  await expect.poll(() => log.textContent()).toBe('cancel m1');
+  const inbox = await centre(page, '[data-al-drop="inbox"]');
+  await page.mouse.move(m1.x, m1.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(m1.x + (inbox.x - m1.x) * i / 6, m1.y + (inbox.y - m1.y) * i / 6);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => log.textContent()).toBe('cancel m1');
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  expect(await log.textContent()).toBe('cancel m1');
+  await check();
+});
+
+test('drop: a touch drags after a held press; a quick swipe does not', async () => {
+  const { page, check } = await open('drop/', { hasTouch: true });
+  const log = page.locator('#log');
+  const m1 = await centre(page, '[data-al-drag="m1"]'), trash = await centre(page, '[data-al-drop="trash"]');
+  // a swipe: no drag
+  await touchDrag(page, [m1, { x: m1.x + 60, y: m1.y + 30 }, { x: trash.x, y: trash.y }]);
+  await page.waitForTimeout(150);
+  expect(await log.textContent()).not.toMatch(/→/);
+  // held still, then moved
+  if (engine === chromium) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [m1] });
+    await page.waitForTimeout(500);
+    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: m1.x + (trash.x - m1.x) * i / 6, y: m1.y + (trash.y - m1.y) * i / 6 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.evaluate(async ({ from, to }) => {
+      const target = document.elementFromPoint(from.x, from.y)!;
+      const send = (type: string, p: { x: number; y: number }) => target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, composed: true, pointerId: 9, pointerType: 'touch', isPrimary: true,
+        clientX: p.x, clientY: p.y, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1,
+      }));
+      send('pointerdown', from);
+      await new Promise((r) => setTimeout(r, 500));
+      for (let i = 1; i <= 6; i++) { await new Promise((r) => requestAnimationFrame(r)); send('pointermove', { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }); }
+      send('pointerup', to);
+    }, { from: m1, to: trash });
+  }
+  await expect.poll(() => log.textContent()).toBe('m1→trash');
+  await check();
 });
 
 // ── date, range and month pickers ──

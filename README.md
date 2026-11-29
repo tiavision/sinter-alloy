@@ -10,6 +10,7 @@ first used by [caley](https://github.com/tiavision/caley).
 | [`<alloy-board>`](#alloy-board) | built: cards moved within and between columns |
 | [`<alloy-split>`](#alloy-split) | built: two panes and a separator that keeps its size |
 | [`<alloy-date>`, `<alloy-range>`, `<alloy-day>`, `<alloy-month>`](#dates) | built: dates in the page's language, a range in the URL, a week or day to go to |
+| [`<alloy-drop>`](#alloy-drop) | built: items dragged onto targets (messages onto mailboxes), mouse and touch |
 | [`<alloy-palette>`](#alloy-palette) | built: a Ctrl+K command palette with no setup |
 | [`<alloy-virtual>`](#alloy-virtual) | built: a long list over sinter's `append` pagination |
 
@@ -225,6 +226,26 @@ keeps its `aria-expanded` and `aria-haspopup`; the page gives it its look and it
 
 Keys in a calendar: the arrows by a day or a week, PageUp/PageDown by a month (Shift: a year), Home/End to the week's
 ends, Enter picks, Escape closes; Alt+ArrowDown in the date field opens it. Each picker takes `text` for its words.
+
+## `<alloy-drop>`
+
+```html
+<alloy-drop data-sn-with="{ ghost: dragged.length > 1 ? dragged.length + ' messages' : '' }"
+            data-sn-on-lift="dragged = marked.includes($event.detail) ? marked : [$event.detail]"
+            data-sn-on-move="moveTo(dragged, $event.detail.target)" data-sn-on-cancel="dragged = []">
+  <nav>… <button data-al-drop="Archive" data-sn-attr="{ 'aria-disabled': here === 'Archive' ? 'true' : null }">Archive</button> …</nav>
+  <ul>… <li data-al-drag="42">…</li> …</ul>
+</alloy-drop>
+```
+
+Items dragged onto targets anywhere in its content. It lays nothing out (`display: contents`): the page marks what
+may be dragged (`data-al-drag="<key>"`) and where it may go (`data-al-drop="<key>"`; `aria-disabled="true"` refuses
+the item being dragged, which the page knows from `lift`). A mouse drags after 5 px; a touch or pen after a press held
+still for 400 ms (a swipe before that scrolls, a tap still taps), and the click that ends a mouse drag does not reach
+the item. While dragging, the item carries temper's `data-tm-lifted`, the target under the pointer
+`data-tm-drop="inside"`, a scrolling box scrolls near its edges, and `ghost` (a label, none when empty) follows the
+pointer. Events: `lift` (the key), `move` (`{ key, target }`), `cancel` (Escape, a drop elsewhere or on a refused
+target). With keys a drag is the slow way: offer the same move as a command ("Move to…"). `disabled`: no drags.
 
 ## `<alloy-palette>`
 

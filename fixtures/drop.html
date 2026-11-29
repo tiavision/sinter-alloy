@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>@tiavision/sinter-alloy: drop</title>
+</head>
+<body>
+  <!-- Messages dragged onto folders: one, or every marked one; Archive refuses what is already there. -->
+  <main data-sn-state="{ dragged: /** @type {string[]} */ ([]), marked: ['m2', 'm3'], log: '' }" data-tm-layout="stack" data-tm-gap="md">
+    <alloy-drop data-sn-with="{ ghost: dragged.length > 1 ? dragged.length + ' messages' : '' }"
+                data-sn-on-lift="dragged = marked.includes($event.detail) ? marked : [$event.detail]"
+                data-sn-on-move="log = dragged.join(',') + '→' + $event.detail.target; dragged = []"
+                data-sn-on-cancel="log = 'cancel ' + $event.detail; dragged = []">
+      <div data-tm-layout="row" data-tm-gap="md" data-tm-align="start">
+        <nav id="folders" data-tm-layout="stack" data-tm-gap="xs">
+          <button type="button" data-al-drop="inbox">Inbox</button>
+          <button type="button" data-al-drop="archive" data-sn-attr="{ 'aria-disabled': dragged.includes('m1') ? 'true' : null }">Archive</button>
+          <button type="button" data-al-drop="trash">Trash</button>
+        </nav>
+        <ul id="messages" data-tm-layout="stack" data-tm-gap="xs" role="list">
+          <li><button type="button" data-al-drag="m1" data-sn-on-click="log = 'open m1'">First (archived)</button></li>
+          <li><button type="button" data-al-drag="m2" data-sn-on-click="log = 'open m2'">Second</button></li>
+          <li><button type="button" data-al-drag="m3" data-sn-on-click="log = 'open m3'">Third</button></li>
+        </ul>
+      </div>
+    </alloy-drop>
+    <output id="log" data-sn-text="log"></output>
+  </main>
+</body>
+</html>

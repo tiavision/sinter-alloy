@@ -152,3 +152,9 @@ export interface PaletteText {
   actions: string;
   results: string;
 }
+
+/** <alloy-drop>'s `move`: the dragged item's key and the target's. */
+export interface DropMove {
+  key: string;
+  target: string;
+}

@@ -1,0 +1,47 @@
+<!--
+  alloy-drop: items dragged onto targets anywhere in its content (messages onto mailboxes, files onto folders). Public.
+
+  <alloy-drop data-sn-with="{ ghost: dragged.length > 1 ? dragged.length + ' messages' : '' }"
+              data-sn-on-lift="dragged = marked.includes($event.detail) ? marked : [$event.detail]"
+              data-sn-on-move="moveTo(dragged, $event.detail.target)" data-sn-on-cancel="dragged = []">
+    <nav>… <button data-al-drop="Archive" data-sn-attr="{ 'aria-disabled': here === 'Archive' ? 'true' : null }">Archive</button> …</nav>
+    <ul>… <li data-al-drag="42">…</li> …</ul>
+  </alloy-drop>
+
+  It lays nothing out (display: contents): the page's markup stays as it is and marks what may be dragged
+  (`data-al-drag="<key>"`) and where it may go (`data-al-drop="<key>"`; `aria-disabled="true"` on a target refuses the
+  item being dragged: the page decides that from what `lift` told it).
+
+  - A mouse drags after moving 5 px with the button held; a touch or a pen after a press held still for 400 ms (a
+    swipe before that scrolls as usual), so a list still scrolls and its rows still take taps. The click that ends a
+    mouse drag does not reach the row.
+  - While dragging: the item carries temper's `data-tm-lifted`, the target under the pointer `data-tm-drop="inside"`,
+    a scrolling box under the pointer scrolls near its edges, and a label follows the pointer (`ghost`; none when
+    empty). Escape, a drop outside a target or on a refused one cancels.
+  - Events: `lift` (the item's key), `move` ({ key, target }) on a drop on a target that takes it, `cancel` (the key).
+  - Keyboard: not a drag; offer the same move as a command (a menu "Move to…"), which is quicker with keys.
+  - disabled: no drags.
+
+  The script (alloy-drop.ts) writes the component's state, and the two temper attributes on the page's elements it
+  is moving or over (the page's own markup has no binding for a state only the drag knows).
+-->
+<template data-sn-props="{ ghost?: string; disabled?: boolean }" data-sn-emits="{ lift: string; move: DropMove; cancel: string }">
+  <div class="alloy-drop" data-sn-state="{ lifted: '', x: 0, y: 0 }" data-sn-attr="{ 'data-al-dragging': lifted ? '' : null }">
+    <slot></slot>
+    <template data-sn-if="lifted && ghost">
+      <div class="al-ghost" aria-hidden="true" data-sn-style="{ translate: (x + 12) + 'px ' + (y + 12) + 'px' }" data-sn-text="ghost ?? ''"></div>
+    </template>
+  </div>
+</template>
+<style>
+  .alloy-drop { display: contents; }
+  /* a long press starts a drag: no callout menu or text selection on the items */
+  [data-al-drag] { -webkit-touch-callout: none; }
+  .alloy-drop[data-al-dragging] [data-al-drag], .alloy-drop[data-al-dragging] [data-al-drop] { user-select: none; }
+  .al-ghost {
+    position: fixed; inset-block-start: 0; inset-inline-start: 0; z-index: 1000; pointer-events: none;
+    padding: 2px var(--tm-space-xs);
+    border-radius: var(--tm-radius); background: var(--tm-accent); color: var(--tm-bg);
+    font-size: var(--tm-text-xs); font-weight: 600; white-space: nowrap; box-shadow: var(--tm-shadow-lg);
+  }
+</style>
