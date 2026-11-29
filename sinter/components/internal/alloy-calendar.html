@@ -6,11 +6,12 @@
   The month follows the focus. Days outside min/max are aria-disabled; marked days carry a dot; today is
   aria-current="date". With `start` (a range), the days between start and end (or the day under the pointer while the
   end is not picked) are filled. `marks`: a list of days (one dot each, the text's colour) or days with colours (up to
-  three dots in those colours, e.g. a day's events' calendars). `month`: the month shown (YYYY-MM), when it changes
+  three dots in those colours, e.g. a day's events' calendars). `firstDay`: the week's first day (0 Sunday … 6), for a
+  page whose weeks start on a day of their own; the language's otherwise. `month`: the month shown (YYYY-MM), when it changes
   and at first, so a page can load that month's marks.
   The script (alloy-calendar.ts) computes the grid and names into state from `locale`; the decisions are ../../calendar.ts.
 -->
-<template data-sn-props="{ locale: string; today: string; value?: string; start?: string; end?: string; min?: string; max?: string; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; prev: string; next: string }" data-sn-emits="{ pick: string; month: string }">
+<template data-sn-props="{ locale: string; today: string; value?: string; start?: string; end?: string; min?: string; max?: string; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; firstDay?: number; prev: string; next: string }" data-sn-emits="{ pick: string; month: string }">
   <div class="alloy-calendar" data-tm-layout="stack" data-tm-gap="xs"
        data-sn-state="{ month: '', focus: '', hover: '', title: '', names: /** @type {{ short: string; long: string }[]} */ ([]), weeks: /** @type {{ iso: string; day: number; inMonth: boolean }[][]} */ ([]), labels: /** @type {Record<string, string>} */ ({}), dots: /** @type {Record<string, readonly string[]>} */ ({}) }">
     <div data-tm-layout="row" data-tm-gap="xs" data-tm-align="center" data-tm-wrap="none">

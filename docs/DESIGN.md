@@ -470,10 +470,16 @@ Decide these before the component they belong to is built.
   the whole row with a mouse after a 4 px threshold? Recommendation: handles only, `grab: 'row'` later if asked.
 - **Q-S4 — A second shape for long lists:** `POST <list>/move { key, after }` for paginated or filtered lists, where the
   whole order is not loaded. Not before a list needs it.
-- **Q-S3 — Where else to reorder in caley first:** mail accounts, CalDAV accounts/calendars, identities. Each needs
+- **Q-S3 — done:** caley reorders its mail accounts, virtual folders, identities and CalDAV accounts with
+  `<alloy-sortable>` (each list's `PUT …/order`). The self-save places a row by its neighbours' keys, so a list may
+  show a part of its resource (one account's identities).
+- **Q-S3 (original) — Where else to reorder in caley first:** mail accounts, CalDAV accounts/calendars, identities. Each needs
   a backend endpoint like `PUT /email/folders/order`; calendars need a `sort_order` column.
 - **Q-B1 — Boards: reorder the lists themselves?** (kanban columns). Not in v1 unless a use appears.
-- **Q-B2 — One board for kanban and the calendar grid** (a `placeOf` mapping pointer → `{ list, at }`), or a
+- **Q-B2 — answered by caley's grids:** caley's week view is seven day columns of chips and its month view day cells,
+  so an event dragged to another day is `<alloy-drop>` (items onto targets), as messages onto mailboxes are. A time
+  grid (a place that is a time, resizing) is still open, for an app that has one.
+- **Q-B2 (original) — One board for kanban and the calendar grid** (a `placeOf` mapping pointer → `{ list, at }`), or a
   separate `alloy-schedule` for time grids? Recommendation: try one; split if the props get conditional.
 - **Q-SP1 — decided:** `aria-controls` from a `controls` prop. **Q-SP2:** a narrow-screen mode (stack the panes below a
   width), or leave narrow layouts to the page as caley's mail page does now?

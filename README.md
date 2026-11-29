@@ -217,6 +217,8 @@ in German, "11/10/2026" in American English), the week starts on its first day, 
 - `<alloy-day>`: a day picked from a calendar a button opens, for a page that moves through days, weeks or months (a
   calendar's heading). `value`/`change`, `label`, `start`/`end` (a span shown filled: the week the page shows),
   `min`, `max`, `marks`; event `month` (the month the calendar shows, at opening and as it moves: load its marks then).
+- `firstDay` (date, range, day): the week's first day, 0 (Sunday) to 6, for a page whose weeks start on a day of their
+  own (a calendar of Monday weeks in an American English page); the language's otherwise.
 - `<alloy-month>`: a year of months in a popover. `value`/`change`, `min`, `max`.
 
 `marks` (date, range, day) is a list of days (one dot each) or days with colours (`{ '2026-11-12': ['#c33', '#3a3'] }`:

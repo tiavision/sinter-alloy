@@ -31,7 +31,7 @@
     </section>
     <!-- a week moved through by a day picker, with coloured marks and the month it shows -->
     <section id="day" data-tm-layout="stack" data-tm-gap="xs" data-sn-state="{ week: '2026-11-09', shown: '' }">
-      <alloy-day data-sn-with="{ value: week, start: week, end: week.slice(0, 8) + String(+week.slice(8) + 6).padStart(2, '0'), label: 'Week', marks: { '2026-11-12': ['#c33', '#3a3'], '2026-11-20': ['#33c'] } }"
+      <alloy-day data-sn-with="{ value: week, start: week, end: week.slice(0, 8) + String(+week.slice(8) + 6).padStart(2, '0'), label: 'Week', firstDay: 1, marks: { '2026-11-12': ['#c33', '#3a3'], '2026-11-20': ['#33c'] } }"
                  data-sn-on-change="week = $event.detail" data-sn-on-month="shown = $event.detail">
         <button slot="button" type="button" data-tm-variant="ghost" data-sn-text="'Week of ' + week"></button>
       </alloy-day>

@@ -33,7 +33,7 @@ export class AlloyCalendar extends AlloyCalendarComponent {
         return;
       }
       // from the focus kept in state: a key pressed before the last one's focus moved still steps on from there
-      const next = dayKey(this.state.focus || iso, e.key, e.shiftKey, firstWeekday(this.#lang()));
+      const next = dayKey(this.state.focus || iso, e.key, e.shiftKey, this.#first());
       if (next == null) return;
       e.preventDefault();
       this.#refocus = true;
@@ -49,7 +49,7 @@ export class AlloyCalendar extends AlloyCalendarComponent {
   propsChanged() {
     // a new value or range start: show its month; a new language: the names again
     const anchor = this.#anchor();
-    if (monthOf(anchor) !== this.state.month || this.#locale !== this.#lang()) this.#show(anchor);
+    if (monthOf(anchor) !== this.state.month || this.#locale !== this.#lang() || this.#firstShown !== this.#first()) this.#show(anchor);
     if (!this.props.start || this.props.end) this.state.hover = '';
     this.state.dots = markDots(this.props.marks);
   }
@@ -66,15 +66,18 @@ export class AlloyCalendar extends AlloyCalendarComponent {
   }
 
   #locale = '';
+  #firstShown = -1;
+  /** the week's first day: the page's (`firstDay`), else the language's */
+  #first = (): number => (this.props.firstDay ?? firstWeekday(this.#lang())) % 7;
   /** the page's language: sinter's $locale, else the `lang` the page is in (an app without languages has no $locale) */
   #lang = (): string => this.props.locale || langOf(this.root);
 
   /** shows `focus`'s month with it focused */
   #show(focus: string) {
-    const locale = this.#lang(), month = monthOf(focus);
+    const locale = this.#lang(), month = monthOf(focus), first = this.#first();
     this.state.focus = focus;
-    if (month !== this.state.month || locale !== this.#locale) {
-      const weeks = monthGrid(month, locale);
+    if (month !== this.state.month || locale !== this.#locale || first !== this.#firstShown) {
+      const weeks = monthGrid(month, locale, first);
       this.state.weeks = weeks;
       this.state.labels = Object.fromEntries(weeks.flat().map((d) => [d.iso, dayLabel(d.iso, locale)]));
       this.state.title = monthTitle(month, locale);
@@ -82,8 +85,9 @@ export class AlloyCalendar extends AlloyCalendarComponent {
       // after this task: the first month is shown while connecting, before the page's handlers listen
       queueMicrotask(() => this.emit('month', month));
     }
-    if (locale !== this.#locale) this.state.names = weekdays(locale);
+    if (locale !== this.#locale || first !== this.#firstShown) this.state.names = weekdays(locale, first);
     this.#locale = locale;
+    this.#firstShown = first;
     if (this.#refocus) {
       this.#refocus = false;
       requestAnimationFrame(() => this.root.querySelector<HTMLElement>(`[data-al-day="${focus}"]`)?.focus());

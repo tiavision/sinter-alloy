@@ -13,7 +13,8 @@
 
   - value / change: the day (data-sn-model). label: the calendar's accessible name (and the default button's).
   - start, end: a span to show filled (the week or month the page shows), ISO dates.
-  - min, max: ISO dates; days outside are not offered.
+  - min, max: ISO dates; days outside are not offered. firstDay: the week's first day (0 Sunday … 6; the language's
+    by default), for weeks of the page's own (a calendar whose weeks start on Monday).
   - marks: days that get a dot, or days with colours (up to three dots each: a day's events' calendars).
   - month: the month the calendar shows (YYYY-MM), at opening and whenever it moves, so the page can load that
     month's marks.
@@ -25,7 +26,7 @@
 
   The script (alloy-day.ts) writes only the component's state; the grid is the internal <alloy-calendar>.
 -->
-<template data-sn-props="{ value: string; label: string; start?: string; end?: string; min?: string; max?: string; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; size?: 'sm'; text?: Partial<DayText>; button?: Slot }" data-sn-emits="{ change: string; month: string }">
+<template data-sn-props="{ value: string; label: string; start?: string; end?: string; min?: string; max?: string; firstDay?: number; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; size?: 'sm'; text?: Partial<DayText>; button?: Slot }" data-sn-emits="{ change: string; month: string }">
   <div class="alloy-day" data-sn-state="{ open: false, today: '' }">
     <span class="al-trigger" data-sn-ref="trigger"><slot name="button"><button type="button" data-tm-variant="outline" data-tm-icon="calendar"
             data-sn-attr="{ 'data-tm-size': size ?? null, 'aria-label': label + ': ' + (value ? date(value, 'medium') : (text?.placeholder ?? 'Pick a day')) }"
@@ -33,7 +34,7 @@
     <div popover data-tm-menu class="al-popover" role="dialog" data-sn-ref="popover" data-sn-attr="{ 'aria-label': label }">
       <template data-sn-if="open && today">
         <!-- the calendar's `month` events bubble out as this component's own (declared in its emits) -->
-        <alloy-calendar data-sn-with="{ locale: $locale, today, value: value || undefined, start: start || undefined, end: end || undefined, min, max, marks, prev: text?.prev ?? 'Previous month', next: text?.next ?? 'Next month' }"></alloy-calendar>
+        <alloy-calendar data-sn-with="{ locale: $locale, firstDay, today, value: value || undefined, start: start || undefined, end: end || undefined, min, max, marks, prev: text?.prev ?? 'Previous month', next: text?.next ?? 'Next month' }"></alloy-calendar>
       </template>
     </div>
   </div>

@@ -584,6 +584,8 @@ test('day: a week filled, coloured marks, the month shown, a pick', async () => 
   await own.click();
   const day = (iso: string) => page.locator(`#day [data-al-day="${iso}"]`);
   await expect.poll(() => page.locator('#shown').textContent()).toBe('2026-11');
+  // the page's weeks start on Monday (firstDay: 1), in an English page too
+  expect(await page.locator('#day th').first().getAttribute('abbr')).toBe('Monday');
   expect(await day('2026-11-11').evaluate((el) => el.classList.contains('between'))).toBe(true);
   expect(await day('2026-11-12').locator('.al-dot').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor)))
     .toEqual(['rgb(204, 51, 51)', 'rgb(51, 170, 51)']);

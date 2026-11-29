@@ -19,7 +19,7 @@
     `button`: <button slot="button" type="button" data-tm-icon="calendar" aria-label="Date">. The component opens the
     calendar from it and keeps its aria-expanded and aria-haspopup; the page gives it its look and its name.
 -->
-<template data-sn-props="{ start?: string | null; end?: string | null; label: string; params?: readonly [string, string]; min?: string; max?: string; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; size?: 'sm'; text?: Partial<RangeText>; button?: Slot }" data-sn-emits="{ change: DateRange }">
+<template data-sn-props="{ start?: string | null; end?: string | null; label: string; params?: readonly [string, string]; min?: string; max?: string; firstDay?: number; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; size?: 'sm'; text?: Partial<RangeText>; button?: Slot }" data-sn-emits="{ change: DateRange }">
   <div class="alloy-range" data-sn-state="{ open: false, today: '', first: '' }"
        data-sn-let="{ oneEnd: start ? (text?.from ?? 'From') + ' ' + date(start, 'medium') : end ? (text?.until ?? 'Until') + ' ' + date(end, 'medium') : (text?.placeholder ?? 'Any time') }">
     <span class="al-trigger" data-sn-ref="trigger" data-sn-let="{ shown: start && end ? date(start, 'medium') + ' – ' + date(end, 'medium') : oneEnd }"><slot name="button"><button type="button" data-tm-variant="outline" data-tm-icon="calendar"
@@ -36,7 +36,7 @@
         </div>
         <div data-tm-layout="stack" data-tm-gap="xs">
           <template data-sn-if="today">
-            <alloy-calendar data-sn-with="{ locale: $locale, today, start: first || start || undefined, end: first ? undefined : (end || undefined), min, max, marks, prev: text?.prev ?? 'Previous month', next: text?.next ?? 'Next month' }"></alloy-calendar>
+            <alloy-calendar data-sn-with="{ locale: $locale, firstDay, today, start: first || start || undefined, end: first ? undefined : (end || undefined), min, max, marks, prev: text?.prev ?? 'Previous month', next: text?.next ?? 'Next month' }"></alloy-calendar>
           </template>
           <span class="al-hint" data-tm-caption role="status" data-sn-text="first ? (text?.pickEnd ?? 'Now pick the last day') : ''"></span>
         </div>

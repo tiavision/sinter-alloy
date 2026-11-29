@@ -54,8 +54,7 @@ export function firstWeekday(locale: string): number {
 }
 
 /** The weekday names in the week's order: narrow-ish short names ('Mo', 'Tu' / 'Mo', 'Di'), and the long ones. */
-export function weekdays(locale: string): Array<{ short: string; long: string }> {
-  const first = firstWeekday(locale);
+export function weekdays(locale: string, first = firstWeekday(locale)): Array<{ short: string; long: string }> {
   const short = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const long = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
   // 2023-01-01 was a Sunday
@@ -66,9 +65,9 @@ export function weekdays(locale: string): Array<{ short: string; long: string }>
 }
 
 /** The month's grid: whole weeks from the week of its first day to the week of its last, six weeks at most. */
-export function monthGrid(month: string, locale: string): Day[][] {
+export function monthGrid(month: string, locale: string, firstDay = firstWeekday(locale)): Day[][] {
   const first = toUTC(firstOf(month))!;
-  const start = addDays(firstOf(month), -((first.getUTCDay() - firstWeekday(locale) + 7) % 7));
+  const start = addDays(firstOf(month), -((first.getUTCDay() - firstDay + 7) % 7));
   const weeks: Day[][] = [];
   for (let w = 0, d = start; w < 6; w++) {
     const week: Day[] = [];

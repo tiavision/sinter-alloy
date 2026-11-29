@@ -16,7 +16,7 @@
   - Keys: in the field, Alt+ArrowDown opens the calendar; in the calendar, the arrows move by a day or a week,
     PageUp/PageDown by a month (Shift: a year), Home/End to the week's ends, Enter picks, Escape closes.
 -->
-<template data-sn-props="{ value: string; label: string; placeholder?: string; required?: boolean; min?: string; max?: string; marks?: readonly string[]; text?: Partial<DateText> }" data-sn-emits="{ change: string }">
+<template data-sn-props="{ value: string; label: string; placeholder?: string; required?: boolean; min?: string; max?: string; firstDay?: number; marks?: readonly string[]; text?: Partial<DateText> }" data-sn-emits="{ change: string }">
   <div class="alloy-date" data-sn-state="{ open: false, today: '', invalid: false }">
     <div data-tm-field data-sn-ref="field">
       <input type="text" data-sn-ref="input" autocomplete="off" spellcheck="false"
@@ -26,7 +26,7 @@
     </div>
     <div popover data-tm-menu class="al-popover" role="dialog" data-sn-ref="popover" data-sn-attr="{ 'aria-label': label }">
       <template data-sn-if="today">
-        <alloy-calendar data-sn-with="{ locale: $locale, today, value, min, max, marks, prev: text?.prev ?? 'Previous month', next: text?.next ?? 'Next month' }"></alloy-calendar>
+        <alloy-calendar data-sn-with="{ locale: $locale, firstDay, today, value, min, max, marks, prev: text?.prev ?? 'Previous month', next: text?.next ?? 'Next month' }"></alloy-calendar>
       </template>
     </div>
   </div>
