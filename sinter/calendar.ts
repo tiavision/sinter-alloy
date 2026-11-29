@@ -175,3 +175,13 @@ export function yearMonths(year: number, locale: string): Array<{ month: string;
   const f = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
   return Array.from({ length: 12 }, (_, i) => ({ month: `${String(year).padStart(4, '0')}-${String(i + 1).padStart(2, '0')}`, name: f.format(new Date(Date.UTC(year, i, 1))) }));
 }
+
+/** A calendar's marks as dots per day: a list of days gets one dot each in the text's colour (''), days with colours
+ * up to three dots in theirs. */
+export function markDots(marks: readonly string[] | Readonly<Record<string, readonly string[]>> | undefined): Record<string, readonly string[]> {
+  if (!marks) return {};
+  if (Array.isArray(marks)) return Object.fromEntries((marks as readonly string[]).map((d) => [d, ['']]));
+  const out: Record<string, readonly string[]> = {};
+  for (const [day, colours] of Object.entries(marks as Readonly<Record<string, readonly string[]>>)) if (colours.length) out[day] = colours.slice(0, 3);
+  return out;
+}

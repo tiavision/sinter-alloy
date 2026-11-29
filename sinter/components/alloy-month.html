@@ -7,12 +7,13 @@
   the year between a previous and a next button; picking a month sets it and closes it. Keys in the grid: the arrows
   by a month (↑/↓ by three), PageUp/PageDown by a year, Home/End to the year's ends, Enter picks, Escape closes.
   - value / change: the month (data-sn-model). label: the accessible name. min, max: months. text: the words (MonthText).
+  - size: 'sm' for a small button; a button of the page's own in the slot `button`, as <alloy-range>'s.
 -->
-<template data-sn-props="{ value: string; label: string; min?: string; max?: string; text?: Partial<MonthText> }" data-sn-emits="{ change: string }">
+<template data-sn-props="{ value: string; label: string; min?: string; max?: string; size?: 'sm'; text?: Partial<MonthText>; button?: Slot }" data-sn-emits="{ change: string }">
   <div class="alloy-month" data-sn-state="{ open: false, year: 0, focus: '', title: '', months: /** @type {{ month: string; name: string }[]} */ ([]), current: '' }">
-    <button type="button" data-tm-variant="outline" data-tm-icon="calendar" data-sn-ref="toggle"
-            data-sn-attr="{ 'aria-expanded': open ? 'true' : 'false', 'aria-haspopup': 'dialog', 'aria-label': label + ': ' + (current || value) }"
-            data-sn-text="current || value"></button>
+    <span class="al-trigger" data-sn-ref="trigger"><slot name="button"><button type="button" data-tm-variant="outline" data-tm-icon="calendar"
+            data-sn-attr="{ 'data-tm-size': size ?? null, 'aria-label': label + ': ' + (current || value) }"
+            data-sn-text="current || value"></button></slot></span>
     <div popover data-tm-menu class="al-popover" role="dialog" data-sn-ref="popover" data-sn-attr="{ 'aria-label': label }">
       <div data-tm-layout="stack" data-tm-gap="xs">
         <div data-tm-layout="row" data-tm-gap="xs" data-tm-align="center" data-tm-wrap="none">
@@ -32,6 +33,7 @@
   </div>
 </template>
 <style>
+  .al-trigger { display: contents; }
   .al-popover { padding: var(--tm-space-sm); }
   .al-title { text-align: center; }
   .al-months { display: grid; grid-template-columns: repeat(3, 4.5rem); gap: 2px; }

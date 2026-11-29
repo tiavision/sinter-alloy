@@ -465,6 +465,44 @@ test('range: two picks write the URL\'s parameters; presets; Clear removes them'
   await check();
 });
 
+test('range: from the page\'s own button (its state kept), one end shown as From', async () => {
+  const { page, check } = await open('dates/');
+  const own = page.locator('#icon button[slot="button"], #icon .al-trigger > button').first();
+  expect(await own.getAttribute('aria-haspopup')).toBe('dialog');
+  expect(await own.getAttribute('aria-expanded')).toBe('false');
+  await own.click();
+  const pop = page.locator('#icon .alloy-range').first().locator('[popover]');
+  await expect.poll(() => pop.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+  await expect.poll(() => own.getAttribute('aria-expanded')).toBe('true');
+  await pop.locator('[data-al-preset="last7"]').click();
+  await expect.poll(() => page.locator('#period').textContent()).toMatch(/^\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/);
+  await expect.poll(() => own.getAttribute('aria-pressed')).toBe('true');
+  expect(await own.getAttribute('aria-expanded')).toBe('false');
+  // a range with a start only: "From …", a small button
+  const since = page.locator('#icon .alloy-range').nth(1).locator('button[aria-haspopup]');
+  expect(await since.textContent()).toBe('From Nov 10, 2026');
+  expect(await since.getAttribute('data-tm-size')).toBe('sm');
+  await check();
+});
+
+test('day: a week filled, coloured marks, the month shown, a pick', async () => {
+  const { page, check } = await open('dates/');
+  const own = page.locator('#day button[aria-haspopup]');
+  expect(await own.textContent()).toBe('Week of 2026-11-09');
+  await own.click();
+  const day = (iso: string) => page.locator(`#day [data-al-day="${iso}"]`);
+  await expect.poll(() => page.locator('#shown').textContent()).toBe('2026-11');
+  expect(await day('2026-11-11').evaluate((el) => el.classList.contains('between'))).toBe(true);
+  expect(await day('2026-11-12').locator('.al-dot').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor)))
+    .toEqual(['rgb(204, 51, 51)', 'rgb(51, 170, 51)']);
+  await page.locator('#day .al-next').click();
+  await expect.poll(() => page.locator('#shown').textContent()).toBe('2026-12');
+  await day('2026-12-02').click();
+  await expect.poll(() => page.locator('#week').textContent()).toBe('2026-12-02');
+  expect(await page.locator('#day [popover]').evaluate((el) => el.matches(':popover-open'))).toBe(false);
+  await check();
+});
+
 test('month: a year of months, keys move and pick', async () => {
   const { page, check } = await open('dates/');
   const toggle = page.locator('#month button[aria-haspopup]');

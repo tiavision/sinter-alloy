@@ -20,6 +20,24 @@
                    data-sn-on-change="period = $event.detail"></alloy-range>
       <output id="period" data-sn-text="period.start + '/' + period.end"></output>
     </section>
+    <!-- a range opened from the page's own icon button; a range with one end -->
+    <section id="icon" data-tm-layout="row" data-tm-gap="xs">
+      <alloy-range data-sn-with="{ start: period.start, end: period.end, label: 'Date' }"
+                   data-sn-on-change="period = $event.detail">
+        <button slot="button" type="button" data-tm-variant="ghost" data-tm-icon="calendar" aria-label="Date"
+                data-sn-attr="{ 'aria-pressed': period.start || period.end ? 'true' : 'false' }"></button>
+      </alloy-range>
+      <alloy-range data-sn-with="{ start: '2026-11-10', end: '', label: 'Since', size: 'sm' }"></alloy-range>
+    </section>
+    <!-- a week moved through by a day picker, with coloured marks and the month it shows -->
+    <section id="day" data-tm-layout="stack" data-tm-gap="xs" data-sn-state="{ week: '2026-11-09', shown: '' }">
+      <alloy-day data-sn-with="{ value: week, start: week, end: week.slice(0, 8) + String(+week.slice(8) + 6).padStart(2, '0'), label: 'Week', marks: { '2026-11-12': ['#c33', '#3a3'], '2026-11-20': ['#33c'] } }"
+                 data-sn-on-change="week = $event.detail" data-sn-on-month="shown = $event.detail">
+        <button slot="button" type="button" data-tm-variant="ghost" data-sn-text="'Week of ' + week"></button>
+      </alloy-day>
+      <output id="week" data-sn-text="week"></output>
+      <output id="shown" data-sn-text="shown"></output>
+    </section>
     <section id="month" data-tm-layout="stack" data-tm-gap="xs">
       <alloy-month data-sn-model="month" data-sn-with="{ label: 'Month' }"></alloy-month>
       <output id="month-out" data-sn-text="month"></output>

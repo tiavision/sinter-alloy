@@ -1,7 +1,7 @@
 // The script of <alloy-range>: picks in the calendar (first the start, then the end), the presets, and where a range
 // goes: the URL's parameters (`params`, through sinter's navigate()) and the `change` event.
 import { navigate } from '@tiaforge-ui/sinter';
-import { openFrom } from '../popover.js';
+import { openFrom, trigger } from '../popover.js';
 import { AlloyRangeComponent } from './alloy-range.html';
 import { pickRange, presets, todayIso } from '../calendar.js';
 import type { DateRange } from '../sinter.types.js';
@@ -9,10 +9,13 @@ import type { DateRange } from '../sinter.types.js';
 
 export class AlloyRange extends AlloyRangeComponent {
   #stop = new AbortController();
+  /** the button the calendar opens from: the component's, or the page's in the slot `button` */
+  #toggle: HTMLElement | null = null;
 
   connected() {
-    const signal = this.#stop.signal, { popover } = this.refs;
-    openFrom(this.refs.toggle, popover, signal, (open) => (this.state.open = open));
+    const signal = this.#stop.signal, { popover } = this.refs, toggle = trigger(this.refs.trigger);
+    this.#toggle = toggle;
+    openFrom(toggle, popover, signal, (open) => (this.state.open = open));
     this.state.today = todayIso();
     popover.addEventListener('toggle', (e) => {
       if ((e as ToggleEvent).newState === 'open') {
@@ -42,7 +45,7 @@ export class AlloyRange extends AlloyRangeComponent {
   #commit(range: DateRange) {
     this.state.first = '';
     this.refs.popover.hidePopover();
-    this.refs.toggle.focus();
+    this.#toggle?.focus();
     // a page that handles the range itself prevents the event; else, with `params`, it goes to the URL
     if (!this.emit('change', range) || !this.props.params) return;
     const [a, b] = this.props.params, url = new URL(location.href);

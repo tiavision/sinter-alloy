@@ -94,6 +94,10 @@ export interface DateText {
 /** The words of <alloy-range>: its button with no range, the presets, the month buttons, the hint while picking. */
 export interface RangeText {
   placeholder: string;
+  /** before the start of a range with no end: "From" 10 Nov 2026 */
+  from: string;
+  /** before the end of a range with no start: "Until" 16 Nov 2026 */
+  until: string;
   prev: string;
   next: string;
   pickEnd: string;
@@ -108,6 +112,13 @@ export interface RangeText {
 export interface DateRange {
   start: string;
   end: string;
+}
+
+/** The words of <alloy-day>: its default button with no day, the month buttons. */
+export interface DayText {
+  placeholder: string;
+  prev: string;
+  next: string;
 }
 
 /** The words of <alloy-month>. */

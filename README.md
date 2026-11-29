@@ -9,7 +9,7 @@ first used by [caley](https://github.com/tiavision/caley).
 | [`<alloy-sortable>`](#alloy-sortable) | built: a list reordered with a pointer (mouse, touch, pen) or the keyboard |
 | [`<alloy-board>`](#alloy-board) | built: cards moved within and between columns |
 | [`<alloy-split>`](#alloy-split) | built: two panes and a separator that keeps its size |
-| [`<alloy-date>`, `<alloy-range>`, `<alloy-month>`](#dates) | built: dates in the page's language, a range in the URL |
+| [`<alloy-date>`, `<alloy-range>`, `<alloy-day>`, `<alloy-month>`](#dates) | built: dates in the page's language, a range in the URL, a week or day to go to |
 | [`<alloy-palette>`](#alloy-palette) | built: a Ctrl+K command palette with no setup |
 | [`<alloy-virtual>`](#alloy-virtual) | built: a long list over sinter's `append` pagination |
 
@@ -192,6 +192,11 @@ alone needs `style-src-attr 'unsafe-inline'` for it, or the panes start at 30% u
 <alloy-date data-sn-model="draft.due" data-sn-with="{ label: 'Due date', min: '2026-01-01', marks: busyDays }"></alloy-date>
 <alloy-range data-sn-with="{ params: ['start', 'end'], start: $url.start, end: $url.end, label: 'Period' }"></alloy-range>
 <alloy-month data-sn-model="month" data-sn-with="{ label: 'Month' }"></alloy-month>
+<!-- a calendar's heading: the page's own button, its week filled, its events' colours as dots -->
+<alloy-day data-sn-with="{ value: weekStart, start: weekStart, end: weekEnd, label: 'Week', marks: colours }"
+           data-sn-on-change="weekStart = mondayOf($event.detail)" data-sn-on-month="marksMonth = $event.detail">
+  <button slot="button" type="button" data-tm-variant="ghost" data-sn-text="weekTitle"></button>
+</alloy-day>
 ```
 
 Values are ISO strings: a date `YYYY-MM-DD` (a calendar date: no time, no time zone, the same day for every reader),
@@ -207,7 +212,16 @@ in German, "11/10/2026" in American English), the week starts on its first day, 
   Clear. The assumed shape is the URL's: with `params`, a range is written to those two query parameters through
   sinter's `navigate()` (the page's resources that read them reload); without, the page handles `change`
   (`{ start, end }`).
+  One end only reads "From 10 Nov 2026" or "Until 16 Nov 2026".
+- `<alloy-day>`: a day picked from a calendar a button opens, for a page that moves through days, weeks or months (a
+  calendar's heading). `value`/`change`, `label`, `start`/`end` (a span shown filled: the week the page shows),
+  `min`, `max`, `marks`; event `month` (the month the calendar shows, at opening and as it moves: load its marks then).
 - `<alloy-month>`: a year of months in a popover. `value`/`change`, `min`, `max`.
+
+`marks` (date, range, day) is a list of days (one dot each) or days with colours (`{ '2026-11-12': ['#c33', '#3a3'] }`:
+up to three dots in those colours). The pickers with a button (range, day, month) take `size: 'sm'`, or a button of
+the page's own in the slot `button` (an icon in a toolbar, a heading): the component opens its popover from it and
+keeps its `aria-expanded` and `aria-haspopup`; the page gives it its look and its accessible name.
 
 Keys in a calendar: the arrows by a day or a week, PageUp/PageDown by a month (Shift: a year), Home/End to the week's
 ends, Enter picks, Escape closes; Alt+ArrowDown in the date field opens it. Each picker takes `text` for its words.

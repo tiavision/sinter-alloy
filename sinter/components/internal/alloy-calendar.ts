@@ -1,6 +1,6 @@
 // The script of <alloy-calendar>: the grid and names for the language, the focus moved by the keys, picks.
 import { AlloyCalendarComponent } from './alloy-calendar.html';
-import { langOf, clampDate, dayKey, dayLabel, firstWeekday, isDate, monthGrid, monthOf, monthTitle, weekdays, addMonths, firstOf } from '../../calendar.js';
+import { langOf, clampDate, dayKey, dayLabel, firstWeekday, isDate, markDots, monthGrid, monthOf, monthTitle, weekdays, addMonths, firstOf } from '../../calendar.js';
 
 export class AlloyCalendar extends AlloyCalendarComponent {
   #stop = new AbortController();
@@ -9,6 +9,7 @@ export class AlloyCalendar extends AlloyCalendarComponent {
 
   connected() {
     const root = this.root, signal = this.#stop.signal;
+    this.state.dots = markDots(this.props.marks);
     this.#show(this.#anchor());
     root.addEventListener('click', (e) => {
       const el = (e.target as Element | null)?.closest?.('button');
@@ -39,7 +40,8 @@ export class AlloyCalendar extends AlloyCalendarComponent {
       this.#show(clampDate(next, this.props.min, this.props.max));
     }, { signal });
     root.addEventListener('pointerover', (e) => {
-      const iso = (e.target as Element | null)?.getAttribute?.('data-al-day');
+      // the day's button, also under its number or dots
+      const iso = (e.target as Element | null)?.closest?.('[data-al-day]')?.getAttribute('data-al-day');
       if (iso && this.props.start && !this.props.end) this.state.hover = iso;
     }, { signal });
   }
@@ -49,6 +51,7 @@ export class AlloyCalendar extends AlloyCalendarComponent {
     const anchor = this.#anchor();
     if (monthOf(anchor) !== this.state.month || this.#locale !== this.#lang()) this.#show(anchor);
     if (!this.props.start || this.props.end) this.state.hover = '';
+    this.state.dots = markDots(this.props.marks);
   }
 
   disconnected() {
@@ -76,6 +79,8 @@ export class AlloyCalendar extends AlloyCalendarComponent {
       this.state.labels = Object.fromEntries(weeks.flat().map((d) => [d.iso, dayLabel(d.iso, locale)]));
       this.state.title = monthTitle(month, locale);
       this.state.month = month;
+      // after this task: the first month is shown while connecting, before the page's handlers listen
+      queueMicrotask(() => this.emit('month', month));
     }
     if (locale !== this.#locale) this.state.names = weekdays(locale);
     this.#locale = locale;

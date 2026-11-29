@@ -1,15 +1,18 @@
 // The script of <alloy-month>: the year shown, the month names in the page's language, the keys, a pick.
-import { openFrom } from '../popover.js';
+import { openFrom, trigger } from '../popover.js';
 import { AlloyMonthComponent } from './alloy-month.html';
 import { langOf, monthKey, todayIso, yearMonths } from '../calendar.js';
 
 
 export class AlloyMonth extends AlloyMonthComponent {
   #stop = new AbortController();
+  /** the button the months open from: the component's, or the page's in the slot `button` */
+  #toggle: HTMLElement | null = null;
 
   connected() {
-    const signal = this.#stop.signal, { popover } = this.refs;
-    openFrom(this.refs.toggle, popover, signal, (open) => (this.state.open = open));
+    const signal = this.#stop.signal, { popover } = this.refs, toggle = trigger(this.refs.trigger);
+    this.#toggle = toggle;
+    openFrom(toggle, popover, signal, (open) => (this.state.open = open));
     this.#title();
     this.#show(this.#start());
     popover.addEventListener('toggle', (e) => {
@@ -26,7 +29,7 @@ export class AlloyMonth extends AlloyMonthComponent {
       if (month && el.getAttribute('aria-disabled') !== 'true') {
         this.emit('change', month);
         popover.hidePopover();
-        this.refs.toggle.focus();
+        this.#toggle?.focus();
       }
     }, { signal });
     popover.addEventListener('keydown', (e) => {
@@ -38,7 +41,7 @@ export class AlloyMonth extends AlloyMonthComponent {
         if (el?.getAttribute('aria-disabled') !== 'true') {
           this.emit('change', this.state.focus);
           popover.hidePopover();
-          this.refs.toggle.focus();
+          this.#toggle?.focus();
         }
         return;
       }

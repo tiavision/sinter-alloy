@@ -7,19 +7,24 @@
   (sinter's navigate(): a history entry, the page stays and its resources that read them reload), and '' removes them.
   Without `params`, the page applies the `change` event ({ start, end }) itself.
 
-  The button shows the range in the page's language ("10 Nov 2026 – 16 Nov 2026") and opens the calendar (a popover):
+  The button shows the range in the page's language ("10 Nov 2026 – 16 Nov 2026"; one end only: "From 10 Nov 2026",
+  "Until 16 Nov 2026") and opens the calendar (a popover):
   the first day picked starts the range, the second ends it (an earlier day becomes the start), the days between are
   filled as the pointer moves; the presets (last 7 days, last 30 days, this month, last month) pick a whole range; Clear
   removes it.
 
   - start, end: the range shown (ISO or ''); label: its accessible name; min, max, marks as <alloy-date>'s.
   - params: [startName, endName], the URL's parameters. text: the words (RangeText; English by default).
+  - size: 'sm' for a small button. A page that wants a button of its own (an icon in a toolbar) puts it in the slot
+    `button`: <button slot="button" type="button" data-tm-icon="calendar" aria-label="Date">. The component opens the
+    calendar from it and keeps its aria-expanded and aria-haspopup; the page gives it its look and its name.
 -->
-<template data-sn-props="{ start?: string | null; end?: string | null; label: string; params?: readonly [string, string]; min?: string; max?: string; marks?: readonly string[]; text?: Partial<RangeText> }" data-sn-emits="{ change: DateRange }">
-  <div class="alloy-range" data-sn-state="{ open: false, today: '', first: '' }">
-    <button type="button" data-tm-variant="outline" data-tm-icon="calendar" data-sn-ref="toggle"
-            data-sn-attr="{ 'aria-expanded': open ? 'true' : 'false', 'aria-haspopup': 'dialog', 'aria-label': label + ': ' + (start && end ? date(start, 'medium') + ' – ' + date(end, 'medium') : (text?.placeholder ?? 'Any time')) }"
-            data-sn-text="start && end ? date(start, 'medium') + ' – ' + date(end, 'medium') : (text?.placeholder ?? 'Any time')"></button>
+<template data-sn-props="{ start?: string | null; end?: string | null; label: string; params?: readonly [string, string]; min?: string; max?: string; marks?: readonly string[] | Readonly<Record<string, readonly string[]>>; size?: 'sm'; text?: Partial<RangeText>; button?: Slot }" data-sn-emits="{ change: DateRange }">
+  <div class="alloy-range" data-sn-state="{ open: false, today: '', first: '' }"
+       data-sn-let="{ oneEnd: start ? (text?.from ?? 'From') + ' ' + date(start, 'medium') : end ? (text?.until ?? 'Until') + ' ' + date(end, 'medium') : (text?.placeholder ?? 'Any time') }">
+    <span class="al-trigger" data-sn-ref="trigger" data-sn-let="{ shown: start && end ? date(start, 'medium') + ' – ' + date(end, 'medium') : oneEnd }"><slot name="button"><button type="button" data-tm-variant="outline" data-tm-icon="calendar"
+            data-sn-attr="{ 'data-tm-size': size ?? null, 'aria-label': label + ': ' + shown }"
+            data-sn-text="shown"></button></slot></span>
     <div popover data-tm-menu class="al-popover" role="dialog" data-sn-ref="popover" data-sn-attr="{ 'aria-label': label }">
       <div data-tm-layout="row" data-tm-gap="md" data-tm-align="start">
         <div class="al-presets" data-tm-layout="stack" data-tm-gap="xs">
@@ -40,6 +45,7 @@
   </div>
 </template>
 <style>
+  .al-trigger { display: contents; }
   .al-popover { padding: var(--tm-space-sm); }
   .al-presets > button { justify-content: flex-start; }
   .al-hint { min-block-size: 1lh; text-align: center; }
