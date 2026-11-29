@@ -28,6 +28,8 @@ export class AlloyDrop extends AlloyDropComponent {
   #drag: Dragging | null = null;
   /** the click that ends a mouse drag goes nowhere */
   #swallow = false;
+  /** a drag cancelled while its button is still held (Escape): the click of that button's release goes nowhere too */
+  #held: number | null = null;
 
   connected() {
     const signal = this.#stop.signal, root = this.root;
@@ -35,9 +37,12 @@ export class AlloyDrop extends AlloyDropComponent {
     // pointer moves and ends anywhere in the page (a touch is not captured until it drags)
     document.addEventListener('pointermove', (e) => this.#move(e), { signal });
     document.addEventListener('pointerup', (e) => this.#up(e), { signal });
-    document.addEventListener('pointercancel', (e) => this.#end(e.pointerId, null), { signal });
+    document.addEventListener('pointercancel', (e) => {
+      if (this.#held === e.pointerId) { this.#held = null; this.#swallow = false; }
+      this.#end(e.pointerId, null);
+    }, { signal });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.#drag) { e.preventDefault(); this.#end(this.#drag.id, null); }
+      if (e.key === 'Escape' && this.#drag) { e.preventDefault(); this.#held = this.#drag.id; this.#end(this.#drag.id, null); }
     }, { signal, capture: true });
     // on the window, capturing: before any listener of the page's (sinter's own run from the document)
     window.addEventListener('click', (e) => {
@@ -82,6 +87,12 @@ export class AlloyDrop extends AlloyDropComponent {
   }
 
   #up(e: PointerEvent) {
+    if (this.#held === e.pointerId) {
+      // the release of a drag Escape cancelled: its click (right after) is swallowed, then nothing more
+      this.#held = null;
+      setTimeout(() => (this.#swallow = false));
+      return;
+    }
     if (this.#pending?.id === e.pointerId) return this.#forget();
     const d = this.#drag;
     if (!d || d.id !== e.pointerId) return;
@@ -133,8 +144,9 @@ export class AlloyDrop extends AlloyDropComponent {
     const d = this.#drag;
     if (!d || d.id !== id) return;
     this.#clear();
-    // a mouse drag's click comes right after pointerup, or not at all (released elsewhere): forget it after this task
-    setTimeout(() => (this.#swallow = false));
+    // a mouse drag's click comes right after pointerup, or not at all (released elsewhere): forget it after this task;
+    // a drag Escape cancelled forgets it at its button's release (#up)
+    if (this.#held !== id) setTimeout(() => (this.#swallow = false));
     if (target != null) this.emit('move', { key: d.key, target });
     else this.emit('cancel', d.key);
   }
