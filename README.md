@@ -332,7 +332,8 @@ npm test
 From GitHub: Actions → Release → Run workflow on `main`, with a version such as `0.2.0` (`0.2.0-rc.1` is a
 pre-release, published under npm's `next` tag). The workflow (`.github/workflows/release.yml`) runs CI in all three
 engines, commits "Release v<version>" on `main` with the version in `package.json` and its lockfile, tags it, publishes
-to npm with provenance and makes the GitHub release. Pull `main` afterwards.
+to npm with provenance and makes the GitHub release. Pull `main` afterwards. When the publish fails after the tag was
+pushed (npm refused it), run it again with the same version: it publishes the tagged commit.
 
 It publishes through npm's trusted publishing (OIDC, no token stored in GitHub), which npm lets a package set up only
 once the package exists. So the first version is published by hand, once:
