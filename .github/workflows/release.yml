@@ -9,7 +9,9 @@
 #
 # npm through trusted publishing (OIDC): no token in GitHub. npm sets that up only for a package that exists, so the
 # first version is published by hand (README, "Releasing"), then on npmjs.com: the package's Settings → Trusted
-# publishing → GitHub Actions, organization tiavision, repository sinter-alloy, workflow release.yml, no environment.
+# publishing → GitHub Actions, organization tiavision, repository sinter-alloy, workflow release.yml, environment
+# release (the GitHub environment the publishing job runs in; protection rules on it, such as a required reviewer,
+# apply to every release).
 name: Release
 
 on:
@@ -52,6 +54,8 @@ jobs:
   release:
     needs: ci
     runs-on: ubuntu-latest
+    # npm's trusted publisher names this environment: a run outside it is no publisher npm knows ("package not found")
+    environment: release
     permissions:
       contents: write # the release commit, the tag, the GitHub release
       id-token: write # npm's trusted publishing and the provenance statement

@@ -346,7 +346,7 @@ git tag v0.1.0 && git push origin v0.1.0
 ```
 
 then on npmjs.com, the package's Settings → Trusted publishing → GitHub Actions: organization `tiavision`, repository
-`sinter-alloy`, workflow `release.yml`, no environment. Every later version goes through the workflow.
+`sinter-alloy`, workflow `release.yml`, environment `release`. Every later version goes through the workflow.
 
 ## License
 
