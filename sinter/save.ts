@@ -1,16 +1,27 @@
 // The round trip <alloy-sortable> makes itself (props `resource` and `save`), apart from the DOM so it is unit-tested:
 // what the optimistic change writes and what the request sends, and what an answer gives back.
-import { between, keysAfter } from './order.js';
+import { midway } from './order.js';
 import type { Move } from './sinter.types.js';
 
 /**
  * The new order of a list after `move`: every key in order (the request's `order`) and the moved item's new value of
  * the sort field (the optimistic change). Null when the list no longer has the item.
+ *
+ * The item is placed by its new neighbours' keys (`after`, else `before`), not by index: the rows shown may be a part
+ * of the resource (one account's identities, a filtered list), and the rest keeps its place around them.
  */
 export function saveOrder<T extends object>(list: readonly T[], move: Move, keyOf: (item: T) => string, field: string):
   { keys: string[]; value: number } | null {
-  if (!list.some((x) => keyOf(x) === move.key)) return null;
-  return { keys: keysAfter(list, move, keyOf), value: between(list, move, field as keyof T & string) };
+  const item = list.find((x) => keyOf(x) === move.key);
+  if (!item) return null;
+  const out = list.filter((x) => x !== item);
+  const after = move.after != null ? out.findIndex((x) => keyOf(x) === move.after) : -1;
+  const before = move.before != null ? out.findIndex((x) => keyOf(x) === move.before) : -1;
+  // neither neighbour in the list (a list of one, a neighbour gone meanwhile): the index the row was dropped at
+  const i = after >= 0 ? after + 1 : before >= 0 ? before : Math.max(0, Math.min(move.to, out.length));
+  const prev = out[i - 1] as Record<string, unknown> | undefined, next = out[i] as Record<string, unknown> | undefined;
+  out.splice(i, 0, item);
+  return { keys: out.map(keyOf), value: midway(prev?.[field], next?.[field]) };
 }
 
 /**
