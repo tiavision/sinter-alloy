@@ -569,7 +569,7 @@ test('range: from the page\'s own button (its state kept), one end shown as From
   await pop.locator('[data-al-preset="last7"]').click();
   await expect.poll(() => page.locator('#period').textContent()).toMatch(/^\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/);
   await expect.poll(() => own.getAttribute('aria-pressed')).toBe('true');
-  expect(await own.getAttribute('aria-expanded')).toBe('false');
+  await expect.poll(() => own.getAttribute('aria-expanded')).toBe('false'); // after the popover's toggle
   // a range with a start only: "From …", a small button
   const since = page.locator('#icon .alloy-range').nth(1).locator('button[aria-haspopup]');
   expect(await since.textContent()).toBe('From Nov 10, 2026');
@@ -593,7 +593,7 @@ test('day: a week filled, coloured marks, the month shown, a pick', async () => 
   await expect.poll(() => page.locator('#shown').textContent()).toBe('2026-12');
   await day('2026-12-02').click();
   await expect.poll(() => page.locator('#week').textContent()).toBe('2026-12-02');
-  expect(await page.locator('#day [popover]').evaluate((el) => el.matches(':popover-open'))).toBe(false);
+  await expect.poll(() => page.locator('#day [popover]').evaluate((el) => el.matches(':popover-open'))).toBe(false);
   await check();
 });
 
