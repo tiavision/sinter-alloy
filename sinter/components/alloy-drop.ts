@@ -26,10 +26,12 @@ export class AlloyDrop extends AlloyDropComponent {
   #stop = new AbortController();
   #pending: Pending | null = null;
   #drag: Dragging | null = null;
-  /** the click that ends a mouse drag goes nowhere */
+  /**
+   * The click that ends a mouse drag (dropped, or cancelled with Escape while the button was held) goes nowhere. It
+   * comes after the release, in the same task or a later one, or not at all (released outside the item): the flag
+   * stays until that click or the next press, and only a pointer's click (detail > 0) is taken, never a key's.
+   */
   #swallow = false;
-  /** a drag cancelled while its button is still held (Escape): the click of that button's release goes nowhere too */
-  #held: number | null = null;
 
   connected() {
     const signal = this.#stop.signal, root = this.root;
@@ -37,16 +39,13 @@ export class AlloyDrop extends AlloyDropComponent {
     // pointer moves and ends anywhere in the page (a touch is not captured until it drags)
     document.addEventListener('pointermove', (e) => this.#move(e), { signal });
     document.addEventListener('pointerup', (e) => this.#up(e), { signal });
-    document.addEventListener('pointercancel', (e) => {
-      if (this.#held === e.pointerId) { this.#held = null; this.#swallow = false; }
-      this.#end(e.pointerId, null);
-    }, { signal });
+    document.addEventListener('pointercancel', (e) => this.#end(e.pointerId, null), { signal });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.#drag) { e.preventDefault(); this.#held = this.#drag.id; this.#end(this.#drag.id, null); }
+      if (e.key === 'Escape' && this.#drag) { e.preventDefault(); this.#end(this.#drag.id, null); }
     }, { signal, capture: true });
     // on the window, capturing: before any listener of the page's (sinter's own run from the document)
     window.addEventListener('click', (e) => {
-      if (!this.#swallow || !root.contains(e.target as Node | null)) return;
+      if (!this.#swallow || e.detail === 0 || !root.contains(e.target as Node | null)) return;
       this.#swallow = false;
       e.preventDefault();
       e.stopPropagation();
@@ -62,6 +61,8 @@ export class AlloyDrop extends AlloyDropComponent {
   }
 
   #down(e: PointerEvent) {
+    // a new press: whatever click the last drag left to swallow did not come
+    this.#swallow = false;
     if (this.props.disabled || this.#drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const item = (e.target as Element | null)?.closest?.<HTMLElement>('[data-al-drag]');
     if (!item || !this.root.contains(item)) return;
@@ -87,12 +88,6 @@ export class AlloyDrop extends AlloyDropComponent {
   }
 
   #up(e: PointerEvent) {
-    if (this.#held === e.pointerId) {
-      // the release of a drag Escape cancelled: its click (right after) is swallowed, then nothing more
-      this.#held = null;
-      setTimeout(() => (this.#swallow = false));
-      return;
-    }
     if (this.#pending?.id === e.pointerId) return this.#forget();
     const d = this.#drag;
     if (!d || d.id !== e.pointerId) return;
@@ -144,9 +139,6 @@ export class AlloyDrop extends AlloyDropComponent {
     const d = this.#drag;
     if (!d || d.id !== id) return;
     this.#clear();
-    // a mouse drag's click comes right after pointerup, or not at all (released elsewhere): forget it after this task;
-    // a drag Escape cancelled forgets it at its button's release (#up)
-    if (this.#held !== id) setTimeout(() => (this.#swallow = false));
     if (target != null) this.emit('move', { key: d.key, target });
     else this.emit('cancel', d.key);
   }
