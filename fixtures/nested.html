@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>@tiavision/sinter-alloy: a sortable in each row of a sortable</title>
+</head>
+<body>
+  <!-- Groups kept in the page's state, each row holding a sortable of its own items (a tree: one sortable per sibling
+       group). A pointer drag in the outer list measures only its own rows, not the rows of the lists inside them. -->
+  <main data-sn-state="{ groups: [{ id: 'g1', title: 'Fruit', items: [{ id: 'f1', title: 'Apple' }, { id: 'f2', title: 'Pear' }, { id: 'f3', title: 'Plum' }] },
+                                  { id: 'g2', title: 'Vegetables', items: [{ id: 'v1', title: 'Leek' }, { id: 'v2', title: 'Kale' }] }] }">
+    <alloy-sortable data-sn-with="{ items: groups, keyOf: (g) => g.id, nameOf: (g) => g.title, label: 'Groups' }"
+                    data-sn-on-move="groups = alloy.reorder(groups, $event.detail)">
+      <div slot="item" data-tm-grow data-tm-layout="stack" data-tm-gap="none" data-sn-let="{ g: $slot.item }">
+        <strong data-sn-text="g.title"></strong>
+        <alloy-sortable data-sn-with="{ items: g.items, keyOf: (t) => t.id, nameOf: (t) => t.title, label: g.title }"
+                        data-sn-on-move="$event.stopPropagation(); groups = groups.map((x) => x.id === g.id ? { ...x, items: alloy.reorder(x.items, $event.detail) } : x)">
+          <span slot="item" data-tm-grow data-sn-text="$slot.item.title"></span>
+        </alloy-sortable>
+      </div>
+    </alloy-sortable>
+  </main>
+</body>
+</html>

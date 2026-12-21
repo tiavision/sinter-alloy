@@ -76,7 +76,7 @@ export class AlloySortable extends AlloySortableComponent {
     return item !== undefined && this.props.nameOf ? this.props.nameOf(item) : key;
   };
   #handle = (key: string): HTMLElement | null =>
-    [...this.root.querySelectorAll<HTMLElement>('li[data-al-key] > .al-handle')].find((b) => b.parentElement!.dataset.alKey === key) ?? null;
+    [...this.root.querySelectorAll<HTMLElement>(':scope > ul > li[data-al-key] > .al-handle')].find((b) => b.parentElement!.dataset.alKey === key) ?? null;
 
   #start(key: string, via: Move['via']) {
     if (this.props.disabled) return;
@@ -183,7 +183,8 @@ export class AlloySortable extends AlloySortableComponent {
     const handle = asElement(e.target)?.closest<HTMLElement>('.al-handle') ?? null;
     e.preventDefault();
     capture(handle, e.pointerId);
-    const rows = [...this.root.querySelectorAll<HTMLElement>('li[data-al-key]')].map((li) => {
+    // only this list's own rows: a sortable in one of them (a tree, one sortable per sibling group) has rows too
+    const rows = [...this.root.querySelectorAll<HTMLElement>(':scope > ul > li[data-al-key]')].map((li) => {
       const r = li.getBoundingClientRect();
       return { top: r.top, height: r.height };
     });

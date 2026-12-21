@@ -48,7 +48,7 @@ beforeAll(async () => {
     ],
     build: {
       outDir: dist, emptyOutDir: true,
-      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop'].map((n) => [n, join(a.root, `${n}.html`)])) },
+      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop', 'nested'].map((n) => [n, join(a.root, `${n}.html`)])) },
     },
   });
   server = createServer((req, res) => {
@@ -251,6 +251,30 @@ async function drag(p: Page, from: { x: number; y: number; width: number; height
   await during?.();
   await p.mouse.up();
 }
+
+test('nested sortables: a mouse drag in the outer list measures only its own rows, not those of the lists inside', async () => {
+  const { page, check } = await open('nested/');
+  const outer = () => page.$$eval('ul[aria-label="Groups"] > li', (rows) =>
+    rows.map((r) => r.getAttribute('data-al-key')));
+  expect(await outer()).toEqual(['g1', 'g2']);
+  // Fruit (open, with its three items) to the bottom of Vegetables: with the inner rows measured too, the pointer
+  // would be past the end of a list of seven rows, and the line would not show after Vegetables
+  const from = (await handle(page, 'Fruit').boundingBox())!;
+  const to = (await page.locator('li[data-al-key="g2"]').boundingBox())!;
+  await drag(page, from, from.x + from.width / 2, to.y + to.height - 3, async () => {
+    await expect.poll(() => page.locator('li[data-al-line="after"]').getAttribute('data-al-key')).toBe('g2');
+  });
+  await expect.poll(outer, { timeout: 3000 }).toEqual(['g2', 'g1']);
+  // a drag inside one of the inner lists still moves only its items
+  const plum = (await handle(page, 'Plum').boundingBox())!;
+  const apple = (await page.locator('li[data-al-key="f1"]').boundingBox())!;
+  await drag(page, plum, plum.x + plum.width / 2, apple.y + 3);
+  await expect.poll(() => page.$$eval('ul[aria-label="Fruit"] > li', (rows) => rows.map((r) => r.getAttribute('data-al-key'))), { timeout: 3000 })
+    .toEqual(['f3', 'f1', 'f2']);
+  expect(await outer()).toEqual(['g2', 'g1']);
+  expect(writes).toEqual([]);
+  await check();
+});
 
 test('board: a mouse drag to another column moves the card at once and saves that column', async () => {
   const { page, check } = await open('board/');
