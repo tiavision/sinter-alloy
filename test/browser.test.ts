@@ -254,8 +254,16 @@ async function drag(p: Page, from: { x: number; y: number; width: number; height
 
 test('nested sortables: a mouse drag in the outer list measures only its own rows, not those of the lists inside', async () => {
   const { page, check } = await open('nested/');
-  const outer = () => page.$$eval('ul[aria-label="Groups"] > li', (rows) =>
-    rows.map((r) => r.getAttribute('data-al-key')));
+  const outer = () => page.$$eval('ul[aria-label="Groups"] > li', (rows) => rows.map((r) => r.getAttribute('data-al-key')));
+  const fruit = () => page.$$eval('ul[aria-label="Fruit"] > li', (rows) => rows.map((r) => r.getAttribute('data-al-key')));
+  expect(await outer()).toEqual(['g1', 'g2']);
+  // a drag inside one of the inner lists moves only its items
+  const plum = (await handle(page, 'Plum').boundingBox())!;
+  const apple = (await page.locator('li[data-al-key="f1"]').boundingBox())!;
+  await drag(page, plum, plum.x + plum.width / 2, apple.y + 3, async () => {
+    await expect.poll(() => page.locator('li[data-al-line="before"]').getAttribute('data-al-key')).toBe('f1');
+  });
+  await expect.poll(fruit, { timeout: 3000 }).toEqual(['f3', 'f1', 'f2']);
   expect(await outer()).toEqual(['g1', 'g2']);
   // Fruit (open, with its three items) to the bottom of Vegetables: with the inner rows measured too, the pointer
   // would be past the end of a list of seven rows, and the line would not show after Vegetables
@@ -265,13 +273,7 @@ test('nested sortables: a mouse drag in the outer list measures only its own row
     await expect.poll(() => page.locator('li[data-al-line="after"]').getAttribute('data-al-key')).toBe('g2');
   });
   await expect.poll(outer, { timeout: 3000 }).toEqual(['g2', 'g1']);
-  // a drag inside one of the inner lists still moves only its items
-  const plum = (await handle(page, 'Plum').boundingBox())!;
-  const apple = (await page.locator('li[data-al-key="f1"]').boundingBox())!;
-  await drag(page, plum, plum.x + plum.width / 2, apple.y + 3);
-  await expect.poll(() => page.$$eval('ul[aria-label="Fruit"] > li', (rows) => rows.map((r) => r.getAttribute('data-al-key'))), { timeout: 3000 })
-    .toEqual(['f3', 'f1', 'f2']);
-  expect(await outer()).toEqual(['g2', 'g1']);
+  expect(await fruit()).toEqual(['f3', 'f1', 'f2']);
   expect(writes).toEqual([]);
   await check();
 });
