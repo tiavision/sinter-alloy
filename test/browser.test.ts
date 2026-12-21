@@ -549,8 +549,11 @@ test('range: two picks write the URL\'s parameters; presets; Clear removes them'
   const day = (iso: string) => page.locator(`#url [data-al-day="${iso}"]`);
   // the grid opens on today\'s month: go to November 2026 by typing nothing, clicking the month buttons
   const title = page.locator('#url .al-title');
+  // months counted, not titles compared as text ('December 2026' sorts before 'November 2026')
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const months = (t: string) => { const [m, y] = t.split(' '); return Number(y) * 12 + MONTHS.indexOf(m!); };
   for (let i = 0; i < 36 && (await title.textContent()) !== 'November 2026'; i++) {
-    await page.locator(`#url button.${(await title.textContent())! > 'November 2026' ? 'al-prev' : 'al-next'}`).click();
+    await page.locator(`#url button.${months((await title.textContent())!) > months('November 2026') ? 'al-prev' : 'al-next'}`).click();
   }
   await day('2026-11-16').click();
   expect(await page.locator('#url .al-hint').textContent()).toBe('Now pick the last day');
