@@ -1,0 +1,68 @@
+<!--
+  alloy-upload: files chosen or dropped, sent one after another by the page's action, each with its state. Public.
+
+  <main data-sn-state="{ sending: /** @type {Upload[]} */ ([]) }">
+  <alloy-upload data-sn-with="{ items: sending, label: 'Attachments', multiple: true, maxSize: 10_000_000 }"
+                data-sn-on-add="sending = alloy.queued(sending, $event.detail)"
+                data-sn-post="/api/files" data-sn-trigger="add" data-sn-body="alloy.formData({ file: $event.detail.file })"
+                data-sn-then="sending = alloy.sent(sending)"
+                data-sn-catch="sending = alloy.sent(sending, $error.message)"
+                data-sn-on-remove="sending = sending.filter((u) => u.key !== $event.detail.key)"></alloy-upload>
+
+  It sends nothing itself: `add` comes once per file, and the action on the tag sends it. An action's requests are
+  queued, so the first file without a result is the one being sent and the others wait. A failed file has a button that
+  sends it again (another `add` of the same file). Leave the action's data-sn-concurrency as it is, and a file on its way
+  in the list: `alloy.sent` marks that first file.
+
+  - items: the files and their states, kept by the page (Upload): `alloy.queued(list, item)` adds one to send,
+    `alloy.sent(list, error?)` settles the one being sent.
+    `progress` (0 to 1) fills a file's bar where the page knows it; otherwise the bar only shows that it is being sent.
+  - label: the group's accessible name. accept, multiple: as on <input type="file">; accept holds for a drop too.
+    maxSize: in bytes. A file that is refused is named in an alert and not emitted. disabled.
+  - add: a file to send. remove: a file whose row's Remove was pressed (sent or failed; one on its way has no button).
+  - text: the words (UploadText; English by default).
+
+  Inside a <form> its file input is not one of the form's fields: the form still sends JSON.
+-->
+<template data-sn-props="{ items: readonly Upload[]; label: string; accept?: string; multiple?: boolean; maxSize?: number; disabled?: boolean; text?: Partial<UploadText> }" data-sn-emits="{ add: Upload; remove: Upload }">
+  <div class="alloy-upload" role="group" data-tm-layout="stack" data-tm-gap="sm" data-sn-state="{ over: false, refused: /** @type {string[]} */ ([]) }"
+       data-sn-let="{ sent: items.filter((u) => u.done).length, current: items.find((u) => !u.done && !u.error)?.key }" data-sn-attr="{ 'aria-label': label }">
+    <div class="al-zone" data-sn-ref="zone" data-tm-layout="row" data-tm-gap="sm" data-tm-align="center" data-sn-attr="{ 'data-tm-drop': over ? 'inside' : null }">
+      <button type="button" data-tm-variant="outline" data-tm-icon="upload" data-sn-ref="choose" data-sn-attr="{ disabled }" data-sn-text="text?.choose ?? (multiple ? 'Choose files' : 'Choose a file')"></button>
+      <span data-tm-muted data-sn-text="text?.drop ?? 'or drop here'"></span>
+      <input type="file" form="" hidden data-sn-ref="input" data-sn-attr="{ accept, multiple, 'aria-label': label }">
+    </div>
+    <div role="alert"><template data-sn-for="r in refused"><p data-tm-tone="danger" data-sn-text="r"></p></template></div>
+    <span data-tm-caption role="status" data-sn-text="items.length ? (text?.count ? text.count(sent, items.length) : sent + ' of ' + items.length + ' uploaded') : ''"></span>
+    <ul role="list" data-tm-layout="stack" data-tm-gap="xs" data-sn-show="items.length > 0">
+      <template data-sn-for="u in items" data-sn-key="u.key">
+        <li data-tm-layout="row" data-tm-gap="sm" data-tm-align="center" data-tm-wrap="none" data-sn-let="{ ahead: u.key === current ? 'sending' : 'waiting', state: u.done ? 'done' : u.error ? 'failed' : ahead }" data-sn-attr="{ 'data-al-file': state }">
+          <span data-tm-grow data-tm-truncate data-sn-text="u.name"></span>
+          <span data-tm-muted class="al-size" data-sn-text="bytes(u.size)"></span>
+          <template data-sn-if="u.done"><span class="al-state" data-tm-tone="success" data-sn-text="text?.done ?? 'Uploaded'"></span></template>
+          <template data-sn-else>
+            <template data-sn-if="u.error"><span class="al-state" data-tm-tone="danger" data-sn-text="u.error"></span></template>
+            <template data-sn-else>
+              <template data-sn-if="u.key === current"><progress class="al-state" max="1" data-sn-attr="{ value: u.progress ?? null, 'aria-label': (text?.sending ?? 'Uploading') + ' ' + u.name }"></progress></template>
+              <template data-sn-else><span class="al-state" data-tm-muted data-sn-text="text?.waiting ?? 'Waiting'"></span></template>
+            </template>
+          </template>
+          <template data-sn-if="u.error"><button type="button" data-tm-variant="ghost" data-tm-size="sm" data-tm-icon="rotate-cw" data-sn-attr="{ 'aria-label': text?.retry ? text.retry(u.name) : 'Send ' + u.name + ' again', disabled }" data-sn-on-click="emit('add', u)"></button></template>
+          <template data-sn-if="u.done || u.error"><button type="button" data-tm-variant="ghost" data-tm-size="sm" data-tm-icon="x" data-sn-attr="{ 'aria-label': text?.remove ? text.remove(u.name) : 'Remove ' + u.name }" data-sn-on-click="emit('remove', u)"></button></template>
+        </li>
+      </template>
+    </ul>
+  </div>
+</template>
+<style>
+  /* sinter marks the action's element busy while a file is sent, and temper dims what is busy: here more files can be
+     added meanwhile, and each row says what it is doing */
+  .alloy-upload[aria-busy='true'] { opacity: 1; cursor: auto; pointer-events: auto; }
+  .al-zone { padding: var(--tm-space-md); border: 1px dashed var(--tm-border-strong); border-radius: var(--tm-radius); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { min-block-size: calc(var(--tm-control-h) * .85); }
+  p { margin: 0; }
+  .al-size { flex: none; }
+  .al-state { flex: none; max-inline-size: 45%; }
+  progress.al-state { inline-size: 8rem; }
+</style>

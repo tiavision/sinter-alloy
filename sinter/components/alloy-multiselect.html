@@ -1,0 +1,66 @@
+<!--
+  alloy-multiselect: several options picked from a list, shown as chips in the field. Public.
+
+  <sn-resource name="labels" src="/api/labels" key="id" type="Label[]"></sn-resource>
+  <alloy-multiselect data-sn-model="task.labels" data-sn-with="{ items: labels, keyOf: (l) => l.id, nameOf: (l) => l.name, label: 'Labels' }"></alloy-multiselect>
+
+  The value is the picked options' keys, in the order they were picked. Typing narrows the list to the names that hold
+  every word; the list stays open for the next pick.
+
+  - items: every option (a resource, or a list): the chips find their names in it.
+  - keyOf, nameOf: an option's key and name (default: the item, a string).
+  - value / change: the keys (data-sn-model). label: the field's accessible name (or a <label> around the tag).
+    placeholder: shown while nothing is picked. disabled.
+  - text: the words (MultiselectText; English by default).
+  - slot item: an option ($slot.item, $slot.selected).
+  - Keys: sinter's data-sn-options (arrows, Enter, Escape); ArrowDown opens the list, Enter picks the marked option or,
+    with a text typed, the first one; Backspace in an empty field removes the last chip.
+-->
+<template data-sn-props="{ items: readonly any[] | null | undefined; value: readonly string[]; keyOf?: (item: any) => string; nameOf?: (item: any) => string; label?: string; placeholder?: string; disabled?: boolean; text?: Partial<MultiselectText>; item: Slot<{ item: any; selected: boolean }> }" data-sn-emits="{ change: string[] }">
+  <div class="alloy-multiselect" data-tm-combo data-sn-state="{ open: false, hits: /** @type {any[]} */ ([]), said: '' }">
+    <div class="al-field" data-sn-ref="field" data-sn-class="{ 'al-off': !!disabled }">
+      <!-- before the chips, which `order` shows first: a <label> around the tag then names the field, not a chip's button -->
+      <input type="text" autocomplete="off" data-sn-ref="input" data-sn-options
+             data-sn-attr="{ 'aria-label': label, 'aria-expanded': open && hits.length ? 'true' : 'false', placeholder: value.length ? null : placeholder, disabled }">
+      <template data-sn-for="k in value" data-sn-key="k">
+        <span data-tm-badge data-al-chip data-sn-let="{ found: (items ?? []).find((it) => (keyOf ? keyOf(it) : it) === k), name: found === undefined ? k : (nameOf ? nameOf(found) : found) }">
+          <span data-sn-text="name"></span>
+          <button type="button" tabindex="-1" class="al-remove" data-tm-icon="x" data-sn-attr="{ 'aria-label': text?.remove ? text.remove(name) : 'Remove ' + name, disabled }"
+                  data-sn-on-click="emit('change', value.filter((v) => v !== k))"></button>
+        </span>
+      </template>
+    </div>
+    <div data-tm-menu role="listbox" aria-multiselectable="true" data-sn-ref="list" data-sn-show="open && hits.length > 0" data-sn-attr="{ 'aria-label': label ?? text?.list ?? 'Options' }">
+      <template data-sn-for="it in open ? hits : []" data-sn-key="keyOf ? keyOf(it) : it">
+        <!-- aria-checked: a picked option; aria-selected is the mark of sinter's data-sn-options -->
+        <div role="option" tabindex="-1" data-sn-let="{ key: keyOf ? keyOf(it) : it, on: value.includes(key) }" data-sn-attr="{ 'aria-checked': on ? 'true' : 'false' }"
+             data-sn-on-click="emit('change', on ? value.filter((v) => v !== key) : [...value, key])">
+          <span class="al-check" data-tm-icon="check" aria-hidden="true"></span>
+          <slot name="item" data-sn-with="{ item: it, selected: on }"><span data-sn-text="nameOf ? nameOf(it) : it"></span></slot>
+        </div>
+      </template>
+    </div>
+    <template data-sn-if="open && !!items && !hits.length"><div data-tm-menu><span data-tm-caption data-sn-text="text?.empty ?? 'Nothing found'"></span></div></template>
+    <span data-tm-sr-only role="status" data-sn-text="said"></span>
+  </div>
+</template>
+<style>
+  .al-field {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--tm-space-xs);
+    min-block-size: var(--tm-control-h); padding: var(--tm-space-xs) var(--tm-control-px); cursor: text;
+    border: 1px solid var(--tm-field-border); border-radius: var(--tm-radius); background: var(--tm-field); color: var(--tm-text);
+  }
+  .al-field:has(input:focus-visible) { border-color: var(--tm-accent); outline: 2px solid var(--tm-accent); outline-offset: -1px; }
+  .al-off { opacity: .5; cursor: not-allowed; }
+  .al-field input {
+    order: 1; flex: 1; inline-size: auto; min-inline-size: 6rem; block-size: 1.375rem; padding: 0;
+    border: 0; background: none; box-shadow: none; outline: none;
+  }
+  .al-remove {
+    --tm-tone-ink: currentColor;
+    min-block-size: 0; block-size: 1rem; inline-size: 1rem; padding: 0; margin-inline-end: -.25rem;
+    border: 0; background: none; color: inherit; font-size: .75rem;
+  }
+  .al-check { visibility: hidden; }
+  [aria-checked='true'] > .al-check { visibility: visible; }
+</style>

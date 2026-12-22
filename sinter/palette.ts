@@ -2,7 +2,8 @@
 // the document.
 import type { PaletteCommand } from './sinter.types.js';
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+/** text to compare: no accents, lower case */
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /**
  * How well `query` matches `text`: 0 for no match. Every word of the query must match: at the start of the text

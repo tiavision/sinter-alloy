@@ -2,7 +2,7 @@
 
 Status: every component is built: `<alloy-sortable>` (used in caley's mail sidebar in its page-wired form),
 `<alloy-board>`, `<alloy-split>`, `<alloy-date>`/`<alloy-range>`/`<alloy-month>`, `<alloy-palette>`, `<alloy-virtual>`,
-`<alloy-combobox>`.
+`<alloy-combobox>`, `<alloy-multiselect>`, `<alloy-tabs>`, `<alloy-upload>`.
 The open questions below were answered with the recommendations, marked *provisional* where they are not settled.
 The browser tests below, written as "Chromium", run in Chromium, Firefox and WebKit (CI, `BROWSER=`); Firefox and
 WebKit cannot drive a touch drag, so there the touch tests send the pointer events a touch makes. A preview page (`preview/`, published at https://tiavision.github.io/sinter-alloy/)
@@ -443,6 +443,43 @@ virtual list is the other half: it renders only the loaded rows in view.
 
 ---
 
+## 7. Form controls: `<alloy-multiselect>`, `<alloy-tabs>`, `<alloy-upload>` (built)
+
+Markup and props are in the README. Why they are as they are:
+
+**Multi-select**
+
+- **The value is keys**, not items: what a form saves. The names come from `items`, so `items` is every option, and the
+  component narrows it itself. Options searched on a server need the picked items beside the found ones (**Q-MS1**).
+- **`aria-checked` is a picked option**, `aria-selected` the marked one: sinter's `data-sn-options` writes the latter.
+- **The input comes before the chips** in the markup (`order` shows it last): a `<label>` around the tag names its first
+  control, which would be a chip's remove button, and a click on the label would press it.
+- **Tab only leaves.** sinter's Tab picks the only option, which here could take a picked one out.
+- The field's native `change` is stopped on the window before sinter hears it (S19).
+
+**Tabs**
+
+- **Panels are a slot with data**, `$slot.key` choosing the content, so the right one is in the first frame and the page
+  writes no ids. All are rendered and hidden with `hidden`; `$slot.selected` lets a page render one only while selected.
+- **`pick` beside `change`:** the fields in the panels send native `change` events through the same root (S19).
+- The arrows select as they move (the panels are there already). `tab` and `panel` ids are the script's (S13).
+
+**Upload**
+
+- **The page sends**, with an action triggered by `add` (rule 3), one request per file: a file's failure is its own, and
+  sinter's queue gives the order. The page keeps the list because the results are its action's; the helpers keep each
+  attribute to one call.
+- **Progress** is the count of files. An amount per file needs sinter (S16). Not done here: a request of the component's
+  or a helper's own with `XMLHttpRequest`, which knows the amount. It would go around the request layer (tokens, 401,
+  allowed origins, write-through), a second way to send beside the action. `Upload.progress` is there for the day the
+  page can know it.
+- **Which file was answered:** the first without a result, from the queue's order. `$event.detail` in `then` would say
+  it directly (S20).
+- The file input has `form=""`: a file input among a form's fields makes sinter send the form as multipart.
+- temper dims an element that is `aria-busy`; the component undoes that, since files can be added meanwhile.
+
+---
+
 ## What sinter-alloy needs from sinter (no changes made to sinter)
 
 | | Need | Why | Found in |
@@ -462,6 +499,12 @@ virtual list is the other half: it renders only the loaded rows in view.
 | S13 | **Unique ids for a component's own elements** (an id the build derives per use, for `aria-controls`, `popovertarget`, `aria-activedescendant`) | An `id` bound from data is SN503 (DOM clobbering) and a literal one breaks with two uses: the pickers open their popovers from the script (`showPopover({ source })`) instead of `popovertarget`, and the palette can only be used once per page (its list's literal id). | pickers, palette |
 | S14 | **Refs inside a `<dialog>`**, or a documented way for a script to reach a deferred dialog's contents | A dialog's contents render when it opens, and its refs (the dialog itself included) are not set: the palette finds its dialog and field by query. | palette |
 | S15 | **`$locale` in an app without languages** (the base language, or the page's `lang`) | It is empty there; the pickers fall back to the `lang` attribute. | pickers |
+| S16 | **The amount of a request that is sent**, for an action whose body has a file: e.g. a `progress` event on the action's element (`{ loaded, total }`), so a page writes `data-sn-on-progress="…"` | `fetch` does not tell it, and only the request layer can send another way without losing tokens, 401 handling and origins. The upload's bar shows no amount without it. | upload |
+| S17 | **No 30 s limit on an upload** that is still moving (or a limit per action) | The request layer aborts every request after 30 s, the time to send its body included: 10 MB needs about 2.7 Mbit/s. | upload |
+| S18 | **Cancelling an action's request**, running or queued | A file on its way, or waiting behind others, cannot be taken back. | upload |
+| S19 | **A handler on a component's tag for an event the component declares hears only the component's own**, as `data-sn-model` does | A native `change` of a field inside, or the same event of a component in its slot, runs the page's `data-sn-on-change` too, with no `detail`. | multi-select, tabs |
+| S20 | **`$event` in `then` and `catch`** (a bug: documented, and `sinter check` takes it, but it is `null` at runtime in 0.25) | The page cannot tell which event's request was answered. | upload |
+| S21 | **The mark stays after a pick** in a list with `aria-multiselectable` | In a text field sinter clears it, so picking neighbours with the keys starts from the top each time. | multi-select |
 
 Already sufficient: slots that pass data (`Slot<T>`), component scripts with refs and state, `data-sn-model` on
 components (split, pickers), `data-sn-options` (palette), resource `order` re-sorting merged items (the whole
@@ -527,5 +570,7 @@ Decide these before the component they belong to is built.
   is that shape right for caley's search, or should results carry an action besides a link?
 - **Q-CB1 — Combobox: only an option of the list?** A mode whose value is the option's id and that refuses other text. Left
   out of the first version (decided): caley's fields take free text, and a page can store an id from `pick`.
+- **Q-MS1 — Multi-select over a server's search:** a `query` event as the combobox has, and the picked items as a prop of
+  their own? Not before a list is too long to load.
 - **Q-V1 — Virtual list:** build at all, or rely on temper's `data-tm-lazy` until a list needs more? It needs nothing new
   from sinter's pagination (`append` mode), only S9 to load pages without a page handler.

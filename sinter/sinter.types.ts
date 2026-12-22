@@ -150,3 +150,51 @@ export interface ComboboxText {
   /** announced when suggestions are shown: "3 suggestions" */
   count: (n: number) => string;
 }
+
+/** The words of <alloy-multiselect>. */
+export interface MultiselectText {
+  /** the list's accessible name, without a `label` */
+  list: string;
+  /** a picked option's button: "Remove Bug" */
+  remove: (name: string) => string;
+  /** shown when no option matches the text */
+  empty: string;
+  /** announced as the text narrows the list: "3 options" */
+  count: (n: number) => string;
+}
+
+/**
+ * A file of <alloy-upload>, picked or dropped: the detail of its `add` and `remove` events, and an entry of the list
+ * the page keeps with `alloy.queued()` and `alloy.sent()`. Without `done` or `error` it is still to be sent.
+ */
+export interface Upload {
+  /** unique in the page */
+  key: string;
+  name: string;
+  /** in bytes */
+  size: number;
+  file: File;
+  /** the part sent, 0 to 1, where the page knows it; without it the bar only says that the file is being sent */
+  progress?: number;
+  done?: boolean;
+  /** why it was not sent, in words */
+  error?: string;
+}
+
+/** The words of <alloy-upload>. */
+export interface UploadText {
+  choose: string;
+  /** beside the button: files can be dropped here */
+  drop: string;
+  waiting: string;
+  sending: string;
+  done: string;
+  retry: (name: string) => string;
+  remove: (name: string) => string;
+  /** shown over the files and announced: "2 of 5 uploaded" */
+  count: (done: number, total: number) => string;
+  /** a file larger than `maxSize`; `max` is the limit in words ("10 MB") */
+  tooLarge: (name: string, max: string) => string;
+  /** a file `accept` does not take */
+  wrongType: (name: string) => string;
+}

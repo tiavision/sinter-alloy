@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `<alloy-multiselect>`: several options of a list, as chips in the field.
+- `<alloy-tabs>`: tabs and their panels; the selected one kept by the component, the page's state or the URL.
+- `<alloy-upload>`: files chosen or dropped, sent one after another by the page's action, each with its state. The bar of
+  the file being sent shows no amount yet: sinter does not tell how much of a request is sent.
+- Helpers `alloy.queued`, `alloy.sent` and `alloy.formData` for it.
+
 ## 0.3.0
 
 ### Breaking

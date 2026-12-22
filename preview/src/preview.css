@@ -14,3 +14,4 @@ body { background: var(--tm-bg); color: var(--tm-text); }
 .split-box { block-size: 13rem; border: 1px solid var(--tm-border); border-radius: var(--tm-radius); overflow: hidden; }
 .list-box { block-size: 18rem; border: 1px solid var(--tm-border); border-radius: var(--tm-radius); overflow: hidden; }
 .list-box [role='listitem'] > [data-tm-pad] { padding-inline: var(--tm-space-sm); }
+.field-box { max-inline-size: 34rem; }

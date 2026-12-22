@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>@tiavision/sinter-alloy: tabs</title>
+</head>
+<body>
+  <main data-sn-state="{ day: 'Tue', note: '' }" data-tm-layout="stack" data-tm-gap="md">
+    <!-- the selected tab in the URL -->
+    <alloy-tabs id="settings" data-sn-with="{ items: [{ key: 'general', name: 'General' }, { key: 'keys', name: 'Keys' }, { key: 'about', name: 'About' }],
+                                              keyOf: (t) => t.key, nameOf: (t) => t.name, label: 'Settings', value: $url.tab }"
+                data-sn-on-pick="navigate('?tab=' + $event.detail)">
+      <template slot="panel" data-sn-if="$slot.key === 'general'"><label>Name <input class="name"></label></template>
+      <template data-sn-else>
+        <div><p data-sn-text="$slot.item.name + ' panel'"></p>
+          <alloy-tabs class="inner" data-sn-with="{ items: ['One', 'Two'], label: 'Inner' }" data-sn-on-pick="$event.preventDefault()"></alloy-tabs></div>
+      </template>
+    </alloy-tabs>
+    <!-- bound to state, with a face of the page's own; tabs of their own, kept by the component, inside a panel -->
+    <alloy-tabs id="days" data-sn-model="day" data-sn-with="{ items: ['Mon', 'Tue'], label: 'Days' }">
+      <b slot="tab" data-sn-text="$slot.item + ($slot.selected ? '!' : '')"></b>
+      <section slot="panel">
+        <template data-sn-if="$slot.selected"><i data-sn-text="'only while selected: ' + $slot.item"></i></template>
+        <alloy-tabs class="parts" data-sn-with="{ items: ['Morning', 'Evening'], label: 'Parts of the day' }">
+          <p slot="panel" data-sn-text="$slot.item"></p>
+        </alloy-tabs>
+      </section>
+    </alloy-tabs>
+    <output id="day" data-sn-text="day"></output>
+  </main>
+</body>
+</html>

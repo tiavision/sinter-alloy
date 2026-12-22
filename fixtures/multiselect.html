@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>@tiavision/sinter-alloy: a multi-select</title>
+</head>
+<body>
+  <main data-sn-state="{ picked: ['2'], days: /** @type {string[]} */ ([]), changes: 0, sent: 0 }" data-tm-layout="stack" data-tm-gap="md">
+    <sn-resource name="contacts" src="/api/contacts" key="id" type="Contact[]"></sn-resource>
+    <!-- a resource's rows by their key, in a form that Enter must not send while the list is open -->
+    <form data-sn-on-submit="$event.preventDefault(); sent = sent + 1">
+      <label id="people"><span>People</span>
+        <alloy-multiselect data-sn-model="picked" data-sn-with="{ items: contacts, keyOf: (c) => c.id, nameOf: (c) => c.name, placeholder: 'Add people' }"></alloy-multiselect></label>
+      <button>Save</button>
+    </form>
+    <output id="picked" data-sn-text="picked.join()"></output>
+    <output id="sent" data-sn-text="sent"></output>
+    <!-- plain strings, the page's own handler and rows -->
+    <alloy-multiselect id="days" data-sn-with="{ items: ['Monday', 'Tuesday', 'Übermorgen'], value: days, label: 'Days' }"
+                       data-sn-on-change="days = $event.detail; changes = changes + 1">
+      <b slot="item" data-sn-text="$slot.item + ($slot.selected ? ' (picked)' : '')"></b>
+    </alloy-multiselect>
+    <output id="days-out" data-sn-text="changes + ':' + days.join()"></output>
+    <alloy-multiselect id="off" data-sn-with="{ items: ['a'], value: ['a'], label: 'Off', disabled: true }"></alloy-multiselect>
+  </main>
+</body>
+</html>

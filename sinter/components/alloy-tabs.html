@@ -1,0 +1,38 @@
+<!--
+  alloy-tabs: tabs and their panels, moved through with the keys. Public.
+
+  <alloy-tabs data-sn-with="{ items: [{ key: 'general', name: 'General' }, { key: 'keys', name: 'Keys' }],
+                              keyOf: (t) => t.key, nameOf: (t) => t.name, label: 'Settings',
+                              value: $url.tab }" data-sn-on-pick="navigate('?tab=' + $event.detail)">
+    <template slot="panel" data-sn-if="$slot.key === 'general'"><general-settings></general-settings></template>
+    <template data-sn-else><key-settings></key-settings></template>
+  </alloy-tabs>
+
+  - items: the tabs, a list or a resource. keyOf, nameOf: a tab's key and name (default: the item, a string).
+  - value / change: the selected tab's key (data-sn-model). Without a value the component keeps it; the first tab is
+    selected when it names none.
+  - pick: the key of the tab the user selected, for a page that keeps it elsewhere, such as the URL above. (A `change`
+    handler on the tag would also hear the fields in the panels.) Events bubble: tabs inside a panel of tabs with a
+    `pick` handler need `data-sn-on-pick="$event.preventDefault()"`, or the outer handler hears theirs too.
+  - label: the tab list's accessible name.
+  - slot panel: a tab's content ($slot.item, $slot.key, $slot.selected). Every panel is rendered and the others are
+    hidden, so what was typed or scrolled in one is still there; content that should exist only while its tab is
+    selected goes in a data-sn-if on $slot.selected.
+  - slot tab: a tab's face ($slot.item, $slot.key, $slot.selected), e.g. a name and a count.
+  - Keys on the tabs: ArrowLeft and ArrowRight select the neighbour (round at the ends), Home and End the first and last;
+    Tab goes to the panel.
+-->
+<template data-sn-props="{ items: readonly any[] | null | undefined; label: string; keyOf?: (item: any) => string; nameOf?: (item: any) => string; value?: string | null; tab: Slot<{ item: any; key: string; selected: boolean }>; panel: Slot<{ item: any; key: string; selected: boolean }> }" data-sn-emits="{ change: string; pick: string }">
+  <div class="alloy-tabs" data-tm-layout="stack" data-tm-gap="md" data-sn-state="{ picked: '' }"
+       data-sn-let="{ keys: (items ?? []).map((it) => keyOf ? keyOf(it) : it), wanted: value ?? picked, now: keys.includes(wanted) ? wanted : keys[0] }">
+    <div role="tablist" data-sn-ref="tabs" data-sn-attr="{ 'aria-label': label }">
+      <template data-sn-for="(it, i) in items ?? []" data-sn-key="keys[i]">
+        <button type="button" role="tab" data-sn-attr="{ 'data-al-tab': keys[i], 'aria-selected': keys[i] === now ? 'true' : 'false', tabindex: keys[i] === now ? 0 : -1 }"
+                data-sn-on-click="keys[i] !== now && emit('pick', keys[i])"><slot name="tab" data-sn-with="{ item: it, key: keys[i], selected: keys[i] === now }"><span data-sn-text="nameOf ? nameOf(it) : it"></span></slot></button>
+      </template>
+    </div>
+    <template data-sn-for="(it, i) in items ?? []" data-sn-key="keys[i]">
+      <div role="tabpanel" tabindex="0" data-sn-attr="{ 'data-al-panel': keys[i] }" data-sn-show="keys[i] === now"><slot name="panel" data-sn-with="{ item: it, key: keys[i], selected: keys[i] === now }"></slot></div>
+    </template>
+  </div>
+</template>

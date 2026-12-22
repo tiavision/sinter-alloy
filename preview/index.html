@@ -15,6 +15,8 @@
         data-sn-state="{
           assignee: '',
           assigneeQ: '',
+          labels: ['design', 'bug'],
+          sending: /** @type {Upload[]} */ ([]),
           folders: [
             { id: 'f1', name: 'Follow-up', unread: 3 },
             { id: 'f2', name: 'Receipts', unread: 0 },
@@ -40,13 +42,13 @@
           shown: 500,
         }">
     <header data-tm-layout="stack" data-tm-gap="sm">
-      <span data-tm-caption>@tiavision/sinter-alloy · 0.1.0</span>
+      <span data-tm-caption>@tiavision/sinter-alloy</span>
       <h1>sinter-alloy</h1>
       <p class="lede">Opinionated sinter components for what attributes cannot do, all running live below: drag a
         row or card by its handle (or focus it and use Space and the arrow keys), drag the split's separator, pick dates,
         press Ctrl+K, scroll the long list.</p>
       <div data-tm-layout="row" data-tm-gap="xs">
-        <span data-tm-badge data-tm-tone="success">7 built</span>
+        <span data-tm-badge data-tm-tone="success">14 components</span>
       </div>
     </header>
 
@@ -183,6 +185,9 @@
                          { id: 'go-split', label: 'Split panes', group: 'This page', href: '#h-split' },
                          { id: 'go-dates', label: 'Date pickers', group: 'This page', keywords: 'range month calendar', href: '#h-range' },
                          { id: 'go-combobox', label: 'Combobox', group: 'This page', keywords: 'autocomplete suggestions', href: '#h-combobox' },
+                         { id: 'go-multiselect', label: 'Multi-select', group: 'This page', keywords: 'tags chips labels', href: '#h-multiselect' },
+                         { id: 'go-tabs', label: 'Tabs', group: 'This page', href: '#h-tabs' },
+                         { id: 'go-upload', label: 'File upload', group: 'This page', keywords: 'attachments drop', href: '#h-upload' },
                          { id: 'go-list', label: 'Long list', group: 'This page', keywords: 'virtual', href: '#h-virtual' },
                          { id: 'hello', label: 'Say hello', group: 'Actions' },
                        ] }"
@@ -211,6 +216,67 @@
       <pre class="code">&lt;sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"&gt;&lt;/sn-resource&gt;
 &lt;alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
                 data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"&gt;&lt;/alloy-combobox&gt;</pre>
+    </section>
+
+    <!-- ── Multi-select ── -->
+    <section data-tm-layout="stack" data-tm-gap="md" aria-labelledby="h-multiselect">
+      <div data-tm-layout="row" data-tm-gap="sm" data-tm-align="center">
+        <h2 id="h-multiselect">Multi-select</h2>
+        <span data-tm-badge data-tm-tone="success">Built</span>
+        <code>&lt;alloy-multiselect&gt;</code>
+      </div>
+      <p class="lede">Several options from a list, as chips in the field. Type to narrow the list, Enter picks and the list
+        stays open for the next; Backspace takes the last one back.</p>
+      <div class="field-box">
+        <alloy-multiselect data-sn-model="labels"
+                           data-sn-with="{ label: 'Labels', placeholder: 'Add labels', keyOf: (l) => l.id, nameOf: (l) => l.name,
+                                           items: [{ id: 'bug', name: 'Bug' }, { id: 'design', name: 'Design' }, { id: 'docs', name: 'Documentation' },
+                                                   { id: 'feature', name: 'Feature' }, { id: 'perf', name: 'Performance' }, { id: 'question', name: 'Question' }] }"></alloy-multiselect>
+      </div>
+      <span data-tm-caption data-sn-text="'value: ' + JSON.stringify(labels)"></span>
+      <pre class="code">&lt;alloy-multiselect data-sn-model="task.labels"
+                   data-sn-with="{ items: labels, keyOf: (l) =&gt; l.id, nameOf: (l) =&gt; l.name, label: 'Labels' }"&gt;&lt;/alloy-multiselect&gt;</pre>
+    </section>
+
+    <!-- ── Tabs ── -->
+    <section data-tm-layout="stack" data-tm-gap="md" aria-labelledby="h-tabs">
+      <div data-tm-layout="row" data-tm-gap="sm" data-tm-align="center">
+        <h2 id="h-tabs">Tabs</h2>
+        <span data-tm-badge data-tm-tone="success">Built</span>
+        <code>&lt;alloy-tabs&gt;</code>
+      </div>
+      <p class="lede">The arrow keys move between them, and a hidden panel keeps what was typed in it. The selected tab is the
+        component's, the page's state or the URL's.</p>
+      <alloy-tabs data-sn-with="{ items: [{ key: 'general', name: 'General' }, { key: 'members', name: 'Members' }, { key: 'danger', name: 'Danger zone' }],
+                                  keyOf: (t) => t.key, nameOf: (t) => t.name, label: 'Project settings' }">
+        <template slot="panel" data-sn-if="$slot.key === 'general'"><label>Project name <input value="Sinter Ecosystem"></label></template>
+        <template data-sn-else><p data-tm-muted data-sn-text="'The ' + $slot.item.name + ' panel.'"></p></template>
+      </alloy-tabs>
+      <pre class="code">&lt;alloy-tabs data-sn-with="{ items: sections, keyOf: (t) =&gt; t.key, nameOf: (t) =&gt; t.name, label: 'Settings', value: $url.tab }"
+            data-sn-on-pick="navigate('?tab=' + $event.detail)"&gt;…&lt;/alloy-tabs&gt;</pre>
+    </section>
+
+    <!-- ── File upload ── -->
+    <section data-tm-layout="stack" data-tm-gap="md" aria-labelledby="h-upload">
+      <div data-tm-layout="row" data-tm-gap="sm" data-tm-align="center">
+        <h2 id="h-upload">File upload</h2>
+        <span data-tm-badge data-tm-tone="success">Built</span>
+        <code>&lt;alloy-upload&gt;</code>
+      </div>
+      <p class="lede">Files chosen or dropped, sent one after another by the page's action. Nothing leaves this page: here
+        the action only waits a moment, and refuses every third file so you can send it again.</p>
+      <div class="field-box">
+        <alloy-upload data-sn-with="{ items: sending, label: 'Attachments', multiple: true, maxSize: 10485760 }"
+                      data-sn-on-add="sending = alloy.queued(sending, $event.detail)"
+                      data-sn-call="pretend($event.detail.name)" data-sn-trigger="add"
+                      data-sn-then="sending = alloy.sent(sending)"
+                      data-sn-catch="sending = alloy.sent(sending, $error.message)"
+                      data-sn-on-remove="sending = sending.filter((u) => u.key !== $event.detail.key)"></alloy-upload>
+      </div>
+      <pre class="code">&lt;alloy-upload data-sn-with="{ items: sending, label: 'Attachments', multiple: true }"
+              data-sn-on-add="sending = alloy.queued(sending, $event.detail)"
+              data-sn-post="/api/files" data-sn-trigger="add" data-sn-body="alloy.formData({ file: $event.detail.file })"
+              data-sn-then="sending = alloy.sent(sending)" data-sn-catch="sending = alloy.sent(sending, $error.message)"&gt;&lt;/alloy-upload&gt;</pre>
     </section>
 
     <!-- ── Long list ── -->

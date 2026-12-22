@@ -1,5 +1,6 @@
 // The README's screenshots: each component in the built preview (preview/dist), light and dark, at 2x, into
-// docs/screenshots/<name>-<light|dark>.png. `npm run screenshots` builds the preview first.
+// docs/screenshots/<name>-<light|dark>.png. `npm run screenshots` builds the preview first; names after it
+// (`npm run screenshots -- tabs upload`) take only those.
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { resolve } from 'node:path';
@@ -10,6 +11,7 @@ const server = await preview({ configFile: resolve(root, 'preview/vite.config.ts
 const url = 'http://localhost:4793/';
 const browser = await chromium.launch();
 const pad = 16;
+const only = process.argv.slice(2);
 
 /** Hides every element that neither holds nor sits inside one of these, so a shot shows only its component. */
 const isolate = (page, locators) => Promise.all(locators.map((l) => l.evaluate((el) => el.setAttribute('data-shot', '')))).then(() =>
@@ -95,6 +97,29 @@ const shots = {
     await page.keyboard.press('ArrowDown');
     return [box.locator('input'), list];
   },
+  async multiselect(page) {
+    const box = page.locator('.alloy-multiselect');
+    await toTop(box);
+    await box.locator('input').click();
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    return [box.locator('.al-field'), box.locator('[role=listbox]')];
+  },
+  async tabs(page) {
+    const tabs = page.locator('.alloy-tabs');
+    await toTop(tabs);
+    return [tabs];
+  },
+  async upload(page) {
+    const box = page.locator('.alloy-upload');
+    await toTop(box);
+    const file = (name, size) => ({ name, mimeType: 'text/plain', buffer: Buffer.alloc(size, 'x') });
+    await box.locator('input').setInputFiles([file('floor-plan.pdf', 482_000), file('invoice.pdf', 88_000), file('notes.txt', 1_900), file('site-photo.jpg', 2_400_000), file('contract.docx', 61_000)]);
+    await box.locator('[data-al-file=failed]').waitFor();
+    return [box];
+  },
   async virtual(page) {
     const box = page.locator('.list-box');
     await toTop(box);
@@ -115,6 +140,7 @@ const shots = {
 try {
   for (const scheme of ['light', 'dark']) {
     for (const [name, setup] of Object.entries(shots)) {
+      if (only.length && !only.includes(name)) continue;
       const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
       await page.goto(url);
       await page.waitForFunction(() => document.documentElement.hasAttribute('data-sn-ready') || document.readyState === 'complete');

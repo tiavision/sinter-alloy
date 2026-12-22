@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>@tiavision/sinter-alloy: files uploaded</title>
+</head>
+<body>
+  <main data-sn-state="{ sending: /** @type {Upload[]} */ ([]), title: '' }" data-tm-layout="stack" data-tm-gap="md">
+    <!-- in a form that still sends JSON -->
+    <form data-sn-post="/api/notes">
+      <input name="title" aria-label="Title" data-sn-model="title">
+      <alloy-upload data-sn-with="{ items: sending, label: 'Attachments', accept: 'image/*,.txt', multiple: true, maxSize: 1000 }"
+                    data-sn-on-add="sending = alloy.queued(sending, $event.detail)"
+                    data-sn-post="/api/files" data-sn-trigger="add" data-sn-body="alloy.formData({ file: $event.detail.file, note: 7 })"
+                    data-sn-then="sending = alloy.sent(sending)"
+                    data-sn-catch="sending = alloy.sent(sending, $error.message)"
+                    data-sn-on-remove="sending = sending.filter((u) => u.key !== $event.detail.key)"></alloy-upload>
+      <button id="save">Save</button>
+    </form>
+    <!-- a page that knows how much was sent -->
+    <button id="half" type="button" data-sn-on-click="sending = sending.map((u) => ({ ...u, progress: 0.5 }))">Half</button>
+  </main>
+</body>
+</html>

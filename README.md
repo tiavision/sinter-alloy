@@ -1,7 +1,7 @@
 # @tiavision/sinter-alloy
 
 Opinionated components for [sinter](https://github.com/tiaforge/sinter): the part of a UI that needs a script
-because it cannot be written as attributes. Eight of them, all built. Built for [temper](https://github.com/tiaforge/temper) (a required peer),
+because it cannot be written as attributes. All built. Built for [temper](https://github.com/tiaforge/temper) (a required peer),
 first used by [caley](https://github.com/tiavision/caley).
 
 | Component | Status |
@@ -13,6 +13,9 @@ first used by [caley](https://github.com/tiavision/caley).
 | [`<alloy-drop>`](#alloy-drop) | built: items dragged onto targets (messages onto mailboxes), mouse and touch |
 | [`<alloy-palette>`](#alloy-palette) | built: a Ctrl+K command palette with no setup |
 | [`<alloy-combobox>`](#alloy-combobox) | built: a text field with suggestions: a resource, a filter or both |
+| [`<alloy-multiselect>`](#alloy-multiselect) | built: several options of a list, as chips in the field |
+| [`<alloy-tabs>`](#alloy-tabs) | built: tabs and their panels, kept by the component, the page or the URL |
+| [`<alloy-upload>`](#alloy-upload) | built: files chosen or dropped, sent one by one by the page's action |
 | [`<alloy-virtual>`](#alloy-virtual) | built: a long list over sinter's `append` pagination |
 
 **[Preview](https://tiavision.github.io/sinter-alloy/)**: every component running live, built from `preview/` and
@@ -336,6 +339,114 @@ Keys: ArrowDown opens the list (in a textarea with Alt) and the arrows move thro
 marked item or the only one, Escape closes. A pick reaches the page as typing does (an `input` event). The number of
 suggestions is announced.
 
+## `<alloy-multiselect>`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/multiselect-dark.png">
+  <img src="docs/screenshots/multiselect-light.png" width="576" alt="A field with the chips Design and Bug, and the list of labels open under it, the two picked ones checked">
+</picture>
+
+```html
+<sn-resource name="labels" src="/api/labels" key="id" type="Label[]"></sn-resource>
+
+<alloy-multiselect data-sn-model="task.labels"
+                   data-sn-with="{ items: labels, keyOf: (l) => l.id, nameOf: (l) => l.name, label: 'Labels' }"></alloy-multiselect>
+```
+
+The value is the picked options' keys, in the order they were picked. Typing narrows the list to the names that hold
+every word (case and accents ignored), and the list stays open for the next pick. To save each pick, put the action on
+the tag: `data-sn-put="/api/tasks/{task.id}/labels" data-sn-trigger="change" data-sn-body="{ labels: $event.detail }"`.
+
+| | |
+| --- | --- |
+| `items` | every option, a list or a resource: the chips find their names in it |
+| `keyOf`, `nameOf` | an option's key and name (default: the item, a string) |
+| `value` / event `change` | the keys, for `data-sn-model` |
+| `label`, `placeholder`, `disabled` | the field's; a `<label>` around the tag names it too |
+| `text` | the words (`MultiselectText`) |
+| slot `item` | an option: `$slot.item`, `$slot.selected` |
+
+Keys: ArrowDown opens the list and the arrows move through it, Enter picks the marked option (with a text typed, the
+first one) or takes it out again, Backspace in an empty field takes out the last chip, Escape closes, Tab leaves.
+
+## `<alloy-tabs>`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tabs-dark.png">
+  <img src="docs/screenshots/tabs-light.png" width="900" alt="Three tabs, General, Members and Danger zone, with the General panel under them">
+</picture>
+
+```html
+<alloy-tabs data-sn-with="{ items: [{ key: 'general', name: 'General' }, { key: 'keys', name: 'Keys' }],
+                            keyOf: (t) => t.key, nameOf: (t) => t.name, label: 'Settings', value: $url.tab }"
+            data-sn-on-pick="navigate('?tab=' + $event.detail)">
+  <template slot="panel" data-sn-if="$slot.key === 'general'"><general-settings></general-settings></template>
+  <template data-sn-else><key-settings></key-settings></template>
+</alloy-tabs>
+```
+
+Here the selected tab is in the URL, so Back and a shared link work. `data-sn-model="tab"` keeps it in the page's state,
+and with neither the component keeps it. The first tab is selected when the value names none.
+
+| | |
+| --- | --- |
+| `items`, `keyOf`, `nameOf` | the tabs, a list or a resource; a tab's key and name (default: the item, a string) |
+| `label` | the tab list's accessible name |
+| `value` / event `change` | the selected tab's key, for `data-sn-model` |
+| event `pick` | the key of the tab the user selected, for a page that writes it elsewhere |
+| slot `panel` | a tab's content: `$slot.item`, `$slot.key`, `$slot.selected` |
+| slot `tab` | a tab's face, with the same values |
+
+Every panel is rendered and all but one are hidden, so a hidden panel keeps what was typed in it. Content that should
+exist only while its tab is selected goes in a `data-sn-if="$slot.selected"`. Use `pick`, not a `change` handler: that
+one would also hear the fields in the panels. Tabs inside a panel of tabs with a `pick` handler need
+`data-sn-on-pick="$event.preventDefault()"`, or the outer handler hears theirs. Keys: ArrowLeft and ArrowRight
+(round at the ends), Home, End.
+
+## `<alloy-upload>`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/upload-dark.png">
+  <img src="docs/screenshots/upload-light.png" width="576" alt="Five files under a drop area: two uploaded, one refused with a button to send it again, one being sent, one waiting">
+</picture>
+
+```html
+<main data-sn-state="{ sending: /** @type {Upload[]} */ ([]) }">
+  <alloy-upload data-sn-with="{ items: sending, label: 'Attachments', multiple: true, maxSize: 10485760 }"
+                data-sn-on-add="sending = alloy.queued(sending, $event.detail)"
+                data-sn-post="/api/files" data-sn-trigger="add"
+                data-sn-body="alloy.formData({ file: $event.detail.file })"
+                data-sn-then="sending = alloy.sent(sending); upsert(files, $result)"
+                data-sn-catch="sending = alloy.sent(sending, $error.message)"
+                data-sn-on-remove="sending = sending.filter((u) => u.key !== $event.detail.key)"></alloy-upload>
+</main>
+```
+
+Files chosen or dropped. The component sends nothing: it emits `add` once per file, and the action on the tag sends it as
+`multipart/form-data`. sinter queues an action's requests, so the files go one after another, and the count over them
+("2 of 5 uploaded") is the progress. A failed file can be sent again (another `add`).
+
+| | |
+| --- | --- |
+| `items` | the files and their states (`Upload[]`), kept by the page with the helpers below |
+| `label` | the group's accessible name |
+| `accept`, `multiple` | as on `<input type="file">`; `accept` holds for a drop too |
+| `maxSize` | in bytes; a file that is refused is named in an alert and not emitted |
+| `disabled`, `text` | no files taken; the words (`UploadText`) |
+| event `add` | an `Upload` to send: `{ key, name, size, file }` |
+| event `remove` | the `Upload` whose row's remove button was pressed (sent or failed) |
+
+Helpers: `alloy.queued(list, item)` adds a file to send, `alloy.sent(list)` and `alloy.sent(list, error)` settle the one
+being sent, `alloy.formData(fields)` makes the body. "The one being sent" is the first file without a result, so leave
+the action's `data-sn-concurrency` as it is and a file on its way in the list.
+
+**What sinter 0.25 does not give yet:** how much of a request has been sent. The bar of the file being sent therefore
+only moves; it fills when the page puts a `progress` (0 to 1) on the file. sinter also ends every request after 30
+seconds, an upload too, so a large file on a slow connection fails with "request timed out", and a file on its way cannot
+be cancelled ([docs/DESIGN.md](docs/DESIGN.md), S16 to S18).
+
+Inside a `<form>` the component's file input is not one of the form's fields: the form still sends JSON.
+
 ## `<alloy-virtual>`
 
 <picture>
@@ -371,6 +482,9 @@ sinter/
   popover.ts                       the pickers' popovers, opened from their button
   components/alloy-palette.html/.ts, palette.ts (ranking, the page's own commands)
   components/alloy-combobox.html/.ts
+  components/alloy-multiselect.html/.ts, multiselect.ts (the options for a text)
+  components/alloy-tabs.html/.ts, tabs.ts (the keys)
+  components/alloy-upload.html/.ts, upload.ts (the list of files, the body, `accept`)
   components/alloy-virtual.html/.ts, virtual.ts (the window)
   board.ts                         the board's state machine, pure
   sortable.ts                      the state machine, pure

@@ -38,6 +38,9 @@ const CONTACTS = [{ id: '1', name: 'Alice Ames', email: 'alice@x.org' }, { id: '
 /** the combobox's queries, in order; its answers wait `slow` ms */
 const asked: string[] = [];
 let slow: (q: string) => number = () => 0;
+/** the files sent to /api/files, in order; each is answered by its turn in `answers`, called with the status */
+const files: string[] = [];
+const answers: Array<(status: number) => void> = [];
 const writes: Array<[string, string, unknown]> = [];
 let server: Server;
 let base: string;
@@ -52,7 +55,7 @@ beforeAll(async () => {
     ],
     build: {
       outDir: dist, emptyOutDir: true,
-      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop', 'nested', 'combobox'].map((n) => [n, join(a.root, `${n}.html`)])) },
+      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop', 'nested', 'combobox', 'multiselect', 'tabs', 'upload'].map((n) => [n, join(a.root, `${n}.html`)])) },
     },
   });
   server = createServer((req, res) => {
@@ -85,6 +88,10 @@ beforeAll(async () => {
         asked.push(q);
         return json(200, [{ id: 'inv', label: 'Invoice #2405', href: '/split/', group: 'Messages' }, { id: 'team', label: 'Team sync', group: 'Events' }]
           .filter((c) => c.label.toLowerCase().includes(q)));
+      }
+      if (url.pathname === '/api/files') {
+        files.push(`${/filename="([^"]*)"/.exec(body)?.[1]} ${/name="note"\r\n\r\n(.*)\r\n/.exec(body)?.[1]}`);
+        return void answers.push((status) => json(status, status === 200 ? { ok: true } : { error: 'Disk full' }));
       }
       if (url.pathname.startsWith('/api/')) {
         writes.push([req.method!, url.pathname, body ? JSON.parse(body) : null]);
@@ -129,6 +136,8 @@ beforeEach(() => {
   refuse = false;
   writes.length = 0;
   asked.length = 0;
+  files.length = 0;
+  answers.length = 0;
   slow = () => 0;
 });
 
@@ -150,7 +159,7 @@ async function open(path: string, options = {}): Promise<{ page: Page; check: ()
     document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: string[] }).__v.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   await page.goto(base + path);
-  await page.waitForSelector('li[data-al-key], [role="separator"], .alloy-date, .alloy-palette, .alloy-virtual, .alloy-combobox, [data-al-drag]');
+  await page.waitForSelector('li[data-al-key], [role="separator"], .alloy-date, .alloy-palette, .alloy-virtual, .alloy-combobox, .alloy-multiselect, .alloy-tabs, .alloy-upload, [data-al-drag]');
   // the scripts have connected: a handle has its description, or (a split page) the page module has loaded
   await page.waitForFunction(() => !!document.querySelector('.al-handle[aria-description]') || !document.querySelector('.al-handle'));
   await page.waitForLoadState('networkidle');
@@ -924,5 +933,181 @@ test('combobox: text being composed is looked up when it is done; an open list t
     return n;
   });
   expect(changes).toBe(0);
+  await check();
+});
+
+const chips = (page: Page, box: string) => page.locator(`${box} [data-al-chip]`).allTextContents().then((l) => l.map((t) => t.trim()));
+const text = (page: Page, sel: string) => expect.poll(() => page.locator(sel).textContent());
+
+test('multiselect: chips named from the resource; typed, picked with Enter, taken back with Backspace; no form is sent', async () => {
+  const { page, check } = await open('multiselect/');
+  await expect.poll(() => chips(page, '#people')).toEqual(['Bob Alder']);
+  await page.click('#people > span'); // its <label>: the field, not the first chip's button
+  const field = page.locator('#people input');
+  expect(await field.evaluate((el) => el === document.activeElement)).toBe(true);
+  await text(page, '#picked').toBe('2');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter'); // closed: the form's
+  await text(page, '#sent').toBe('1');
+  await page.keyboard.type('ames al');
+  await expect.poll(() => offered(page, '#people')).toHaveLength(1);
+  expect(await field.getAttribute('aria-expanded')).toBe('true');
+  expect(await page.locator(`#${await field.getAttribute('aria-controls')}`).getAttribute('role')).toBe('listbox');
+  await text(page, '#people [role=status]').toBe('1 option');
+  await page.keyboard.press('Enter');
+  await text(page, '#picked').toBe('2,1');
+  await expect.poll(() => chips(page, '#people')).toEqual(['Bob Alder', 'Alice Ames']);
+  // still open for the next, every option again, the picked ones checked
+  expect(await field.inputValue()).toBe('');
+  await expect.poll(() => page.locator('#people [role=option]').evaluateAll((l) => l.map((o) => o.getAttribute('aria-checked')))).toEqual(['true', 'true']);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter'); // the marked one, picked: taken out
+  await text(page, '#picked').toBe('2');
+  await page.keyboard.press('Backspace');
+  await text(page, '#picked').toBe('');
+  expect(await field.getAttribute('placeholder')).toBe('Add people');
+  await page.keyboard.type('zzz');
+  await expect.poll(() => page.locator('#people').getByText('Nothing found').isVisible()).toBe(true);
+  await page.keyboard.press('Enter');
+  await text(page, '#sent').toBe('1');
+  await page.keyboard.press('Tab');
+  await expect.poll(() => page.locator('#people').getByText('Nothing found').count()).toBe(0);
+  expect(await field.inputValue()).toBe('');
+  await check();
+});
+
+test('multiselect: picked with the mouse, the focus stays; its handler hears picks only; Tab picks nothing; disabled', async () => {
+  const { page, check } = await open('multiselect/');
+  const box = page.locator('#days');
+  await box.locator('.al-field').click();
+  await expect.poll(() => offered(page, '#days')).toHaveLength(3);
+  await box.locator('[role=option]').nth(1).click();
+  await text(page, '#days-out').toBe('1:Tuesday');
+  await expect.poll(() => box.locator('[role=option] b').allTextContents()).toEqual(['Monday', 'Tuesday (picked)', 'Übermorgen']);
+  expect(await box.locator('input').evaluate((el) => el === document.activeElement)).toBe(true);
+  await page.keyboard.type('uber');
+  await expect.poll(() => box.locator('[role=option] b').allTextContents()).toEqual(['Übermorgen']);
+  await page.keyboard.press('Tab');
+  await expect.poll(() => offered(page, '#days')).toEqual([]);
+  await text(page, '#days-out').toBe('1:Tuesday');
+  await box.getByRole('button', { name: 'Remove Tuesday' }).click();
+  await text(page, '#days-out').toBe('2:');
+  await page.locator('#off .al-field').click({ force: true });
+  expect(await offered(page, '#off')).toEqual([]);
+  expect(await page.locator('#off .al-remove').isDisabled()).toBe(true);
+  await check();
+});
+
+const selected = (page: Page, box: string) => page.locator(`${box} > [role=tablist] > [aria-selected=true]`).textContent();
+const panel = (page: Page, box: string) => page.locator(`${box} > [role=tabpanel]:visible`);
+
+test('tabs: the selected one in the URL, the keys, a panel keeps what was typed in it', async () => {
+  const { page, check } = await open('tabs/');
+  expect(await selected(page, '#settings')).toBe('General');
+  await page.locator('.name').fill('Ada');
+  await page.locator('#settings [role=tab]').first().click(); // the field's own `change` is not the tabs'
+  expect(new URL(page.url()).search).toBe('');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => new URL(page.url()).search).toBe('?tab=keys');
+  await expect.poll(() => selected(page, '#settings')).toBe('Keys');
+  expect(await panel(page, '#settings').locator('p').textContent()).toBe('Keys panel');
+  const tab = page.locator('#settings > [role=tablist] > [aria-selected=true]');
+  expect(await tab.evaluate((el) => el === document.activeElement)).toBe(true);
+  expect(await tab.getAttribute('aria-controls')).toBe(await panel(page, '#settings').getAttribute('id'));
+  expect(await panel(page, '#settings').getAttribute('aria-labelledby')).toBe(await tab.getAttribute('id'));
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement!.getAttribute('role'))).toBe('tabpanel');
+  await page.goBack();
+  await expect.poll(() => selected(page, '#settings')).toBe('General');
+  expect(await page.locator('.name').inputValue()).toBe('Ada');
+  await tab.focus();
+  await page.keyboard.press('ArrowLeft'); // round to the last
+  await expect.poll(() => selected(page, '#settings')).toBe('About');
+  await page.goto(`${base}tabs/?tab=keys`);
+  await expect.poll(() => selected(page, '#settings')).toBe('Keys');
+  const inner = page.locator('#settings > [role=tabpanel]:not([hidden]) .inner [role=tab]');
+  await inner.nth(1).click();
+  await expect.poll(() => inner.nth(1).getAttribute('aria-selected')).toBe('true');
+  expect(new URL(page.url()).search).toBe('?tab=keys');
+  await page.goto(`${base}tabs/?tab=none`);
+  await expect.poll(() => selected(page, '#settings')).toBe('General');
+  await check();
+});
+
+test('tabs: bound to state, a face of the page\'s own; tabs inside a panel keep to themselves', async () => {
+  const { page, check } = await open('tabs/');
+  expect(await selected(page, '#days')).toBe('Tue!');
+  await expect.poll(() => page.locator('#days i').allTextContents()).toEqual(['only while selected: Tue']);
+  const inner = '#days > [role=tabpanel]:not([hidden]) .parts';
+  expect(await panel(page, inner).textContent()).toBe('Morning');
+  await page.locator(`${inner} [role=tab]`).first().focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => panel(page, inner).textContent()).toBe('Evening');
+  expect(await page.locator('#day').textContent()).toBe('Tue');
+  await page.locator('#days > [role=tablist] > [role=tab]').first().click();
+  await text(page, '#day').toBe('Mon');
+  await expect.poll(() => page.locator('#days i').allTextContents()).toEqual(['only while selected: Mon']);
+  expect(await panel(page, inner).textContent()).toBe('Morning');
+  await check();
+});
+
+const file = (name: string, size = 10, mimeType = 'text/plain') => ({ name, mimeType, buffer: Buffer.alloc(size, 'x') });
+const states = (page: Page) => page.locator('[data-al-file]').evaluateAll((l) => l.map((r) => `${r.querySelector('[data-tm-truncate]')!.textContent} ${r.getAttribute('data-al-file')}`));
+
+test('upload: files sent one after another by the page\'s action; a failed one sent again; refused ones named', async () => {
+  const { page, check } = await open('upload/');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose files' }).click();
+  await (await chooser).setFiles([file('a.txt'), file('big.txt', 1001), file('b.txt'), file('c.pdf', 10, 'application/pdf'), file('d.png', 10, 'image/png')]);
+  await expect.poll(() => states(page)).toEqual(['a.txt sending', 'b.txt waiting', 'd.png waiting']);
+  expect(await page.locator('[role=alert] p').allTextContents()).toEqual(['big.txt is larger than 1,000 byte', 'c.pdf is not a kind of file accepted here']);
+  await expect.poll(() => files).toEqual(['a.txt 7']); // the others wait for its answer
+  const bar = page.locator('progress');
+  expect(await bar.getAttribute('value')).toBeNull();
+  await page.click('#half');
+  await expect.poll(() => bar.getAttribute('value')).toBe('0.5');
+  answers[0]!(200);
+  await expect.poll(() => states(page)).toEqual(['a.txt done', 'b.txt sending', 'd.png waiting']);
+  await text(page, '.alloy-upload [role=status]').toBe('1 of 3 uploaded');
+  await expect.poll(() => files.length).toBe(2);
+  answers[1]!(500);
+  await expect.poll(() => states(page)).toEqual(['a.txt done', 'b.txt failed', 'd.png sending']);
+  expect(await page.locator('[data-al-file=failed]').textContent()).toContain('Disk full');
+  await page.getByRole('button', { name: 'Send b.txt again' }).click();
+  await expect.poll(() => states(page)).toEqual(['a.txt done', 'd.png sending', 'b.txt waiting']);
+  await expect.poll(() => files.length).toBe(3);
+  answers[2]!(200);
+  await expect.poll(() => files).toEqual(['a.txt 7', 'b.txt 7', 'd.png 7', 'b.txt 7']);
+  answers[3]!(200);
+  await text(page, '.alloy-upload [role=status]').toBe('3 of 3 uploaded');
+  await page.getByRole('button', { name: 'Remove a.txt' }).click();
+  await expect.poll(() => states(page)).toEqual(['d.png done', 'b.txt done']);
+  // the form around it still sends JSON, without the files
+  await page.fill('[name=title]', 'Trip');
+  await page.click('#save');
+  await expect.poll(() => writes).toEqual([['POST', '/api/notes', { title: 'Trip' }]]);
+  await check();
+});
+
+test('upload: files dropped, the zone marked under them; the same rules', async () => {
+  const { page, check } = await open('upload/');
+  const drag = (type: string, names: string[]) => page.locator('.al-zone').evaluate((el, { type, names }) => {
+    const data = new DataTransfer();
+    for (const n of names) data.items.add(new File(['x'], n, { type: n.endsWith('.txt') ? 'text/plain' : 'application/zip' }));
+    return !el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+  }, { type, names });
+  const mark = () => page.locator('.al-zone').getAttribute('data-tm-drop');
+  expect(await drag('dragover', ['a.txt'])).toBe(true);
+  await expect.poll(mark).toBe('inside');
+  await drag('dragleave', ['a.txt']);
+  await expect.poll(mark).toBeNull();
+  await drag('dragover', ['a.txt']);
+  expect(await drag('drop', ['a.txt', 'b.zip'])).toBe(true);
+  await expect.poll(mark).toBeNull();
+  await expect.poll(() => states(page)).toEqual(['a.txt sending']);
+  expect(await page.locator('[role=alert] p').allTextContents()).toEqual(['b.zip is not a kind of file accepted here']);
+  await expect.poll(() => files).toEqual(['a.txt 7']);
+  answers[0]!(200);
+  await expect.poll(() => states(page)).toEqual(['a.txt done']);
   await check();
 });
