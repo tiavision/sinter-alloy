@@ -988,6 +988,7 @@ test('multiselect: picked with the mouse, the focus stays; its handler hears pic
   await page.keyboard.type('uber');
   await expect.poll(() => box.locator('[role=option] b').allTextContents()).toEqual(['Übermorgen']);
   await page.keyboard.press('Tab');
+  await expect.poll(() => page.evaluate(() => document.activeElement!.id)).toBe('after');
   await expect.poll(() => offered(page, '#days')).toEqual([]);
   await text(page, '#days-out').toBe('1:Tuesday');
   await box.getByRole('button', { name: 'Remove Tuesday' }).click();
