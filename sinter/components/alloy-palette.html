@@ -1,25 +1,29 @@
 <!--
   alloy-palette: a command palette, opened with Ctrl+K (⌘K on a Mac) or its button. Public.
 
-  <alloy-palette data-sn-with="{ src: '/api/search/commands', label: 'Commands' }"></alloy-palette>
+  <alloy-palette data-sn-with="{ label: 'Commands' }"></alloy-palette>
 
   It needs no setup: it lists the page's own commands, every link of its navigation (`nav a[href]`, "Go to") and every
   button with a shortcut (`data-shortcut`, `aria-keyshortcuts`, "Actions"), as they are when it opens. A page adds its
-  own (`commands`), and with `src` it asks the server as the user types, the assumed shape:
+  own (`commands`): a list, or a resource that reads the text typed, which `query` gives:
 
-    GET <src>?q=<text>   →   [{ "id", "label", "href"?, "group"?, "keywords"?, "shortcut"? }]
+  <sn-resource name="found" src="/api/search/commands?q={q}" when="q" type="PaletteCommand[]"></sn-resource>
+  <alloy-palette data-sn-with="{ label: 'Commands', commands: found, loading: $meta.found.loading }"
+                 data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"></alloy-palette>
 
-  through sinter's request layer, after a 150 ms pause, the latest answer winning. Typing ranks the commands (every word
-  must match: at the start of a label, of a word, inside it, or as an abbreviation); an empty field shows the recently
-  picked ones first (kept in localStorage). Picking one follows its link (sinter's navigate()), clicks the page's button
-  it came from, or emits `pick` for a page's own command; the palette closes and the focus goes back where it was.
+  Typing ranks the commands (every word must match: at the start of a label, of a word, inside it, or as an
+  abbreviation); an empty field shows the recently picked ones first (kept in localStorage). Picking one follows its link
+  (sinter's navigate()), clicks the page's button it came from, or emits `pick` for a page's own command; the palette
+  closes and the focus goes back where it was.
 
-  - label: the dialog's accessible name. commands, src: above. keys: the shortcut, 'mod+k' (default) or false for none.
+  - label: the dialog's accessible name. commands: above. loading: more may come (no "Nothing found" yet).
+    keys: the shortcut, 'mod+k' (default) or false for none.
+  - query: the text, at every keystroke (data-sn-debounce-query waits for a pause), '' when the palette closes.
   - text: the words (PaletteText). Keys: the arrows move through the list (sinter's data-sn-options: a combobox),
     Enter picks, Escape closes.
 -->
-<template data-sn-props="{ label: string; src?: string; commands?: readonly PaletteCommand[]; keys?: 'mod+k' | false; text?: Partial<PaletteText> }" data-sn-emits="{ pick: PaletteCommand }">
-  <div class="alloy-palette" data-sn-state="{ q: '', results: /** @type {{ id: string; label: string; group?: string; keywords?: string; href?: string; shortcut?: string }[]} */ ([]), loading: false, mac: false }">
+<template data-sn-props="{ label: string; commands?: readonly PaletteCommand[] | null; loading?: boolean; keys?: 'mod+k' | false; text?: Partial<PaletteText> }" data-sn-emits="{ query: string; pick: PaletteCommand }">
+  <div class="alloy-palette" data-sn-state="{ q: '', results: /** @type {{ id: string; label: string; group?: string; keywords?: string; href?: string; shortcut?: string }[]} */ ([]), typing: false, mac: false }">
     <button type="button" data-tm-variant="outline" data-tm-icon="search" data-sn-ref="open"
             data-sn-attr="{ 'aria-keyshortcuts': keys === false ? null : (mac ? 'Meta+K' : 'Control+K') }">
       <span data-sn-text="text?.open ?? 'Search commands'"></span>
@@ -43,7 +47,7 @@
             </li>
           </template>
         </ul>
-        <template data-sn-if="!results.length && !loading"><p data-tm-muted data-tm-pad="xs" data-sn-text="text?.empty ?? 'Nothing found'"></p></template>
+        <template data-sn-if="!results.length && !typing && !loading"><p data-tm-muted data-tm-pad="xs" data-sn-text="text?.empty ?? 'Nothing found'"></p></template>
       </div>
     </dialog>
   </div>

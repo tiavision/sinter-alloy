@@ -150,7 +150,6 @@ export interface PaletteText {
   recent: string;
   pages: string;
   actions: string;
-  results: string;
 }
 
 /** <alloy-drop>'s `move`: the dragged item's key and the target's. */

@@ -694,11 +694,15 @@ test('palette: a page button runs, a page command emits pick, the server\'s answ
   expect(await page.locator('.alloy-palette [role="option"] .al-group').textContent()).toBe('Events');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect.poll(() => page.locator('#picked').textContent()).toBe('remote:team');
+  await expect.poll(() => page.locator('#picked').textContent()).toBe('team');
   // recent: the last two picks first
   await page.keyboard.press('Control+k');
   await expect.poll(async () => (await labels()).slice(0, 2)).toEqual(['Team sync', 'Refresh mail']);
   expect(await page.locator('.alloy-palette [role="option"] .al-group').first().textContent()).toBe('Recent');
+  // nothing found: said once typing pauses and the resource has answered
+  await page.keyboard.type('zzz');
+  expect(await page.locator('.alloy-palette dialog p').count()).toBe(0);
+  await expect.poll(() => page.locator('.alloy-palette dialog p').textContent()).toBe('Nothing found');
   await page.keyboard.press('Escape');
   await expect.poll(() => dialog.evaluate((d) => (d as HTMLDialogElement).open)).toBe(false);
   await page.evaluate(() => localStorage.clear());
@@ -850,6 +854,8 @@ test('combobox: a pick the page applies itself; fields in a loop with rows of it
   const { page, check } = await open('combobox/');
   await page.click('#sum');
   await page.keyboard.type('mon lunch');
+  await page.keyboard.press('Enter'); // nothing marked: only the browser's own `search` event of a search field
+  await expect.poll(() => offered(page, 'main')).toEqual(['Monday']);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => page.locator('#day').textContent()).toBe('mon|lunch');

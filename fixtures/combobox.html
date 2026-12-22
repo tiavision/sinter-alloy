@@ -12,32 +12,33 @@
     <!-- its own field, a resource that reads the text -->
     <label id="short"><span>Person</span>
       <alloy-combobox data-sn-model="person" data-sn-with="{ items: $meta.names.error ? [] : names }"
-                      data-sn-on-search="q = $event.detail" data-sn-debounce-search="150"></alloy-combobox></label>
+                      data-sn-on-query="q = $event.detail" data-sn-debounce-query="150"></alloy-combobox></label>
     <output id="person" data-sn-text="person"></output>
     <!-- an address list (a mail's To): the last entry is completed, contacts and the server's addresses together -->
     <label for="to">To</label>
     <alloy-combobox id="to-box" data-sn-with="{ items: recipientsLike(contacts, seen ?? [], rcpt) }"
-                    data-sn-on-search="rcpt = lastAddress($event.detail)" data-sn-debounce-search="150"
+                    data-sn-on-query="rcpt = lastAddress($event.detail)" data-sn-debounce-query="150"
                     data-sn-on-pick="$event.preventDefault(); to = withAddress(to, $event.detail); edited = edited + 1">
       <input slot="field" id="to" required autocomplete="off" data-sn-model="to" data-sn-options>
     </alloy-combobox>
     <output id="to-out" data-sn-text="to"></output>
-    <!-- the page applies the pick itself: the suggestion leaves the text and sets a day -->
-    <alloy-combobox data-sn-with="{ items: dayHints(sumQ), nameOf: (h) => h.label, label: 'Title' }" data-sn-on-search="sumQ = $event.detail"
+    <!-- the page applies the pick itself: the suggestion leaves the text and sets a day. A search field sends `search`
+         events of its own, which are not the component's -->
+    <alloy-combobox data-sn-with="{ items: dayHints(sumQ), nameOf: (h) => h.label, label: 'Title' }" data-sn-on-query="sumQ = $event.detail"
                     data-sn-on-pick="$event.preventDefault(); day = $event.detail.day; sum = sum.slice($event.detail.cut)">
-      <input slot="field" id="sum" required data-sn-model="sum" data-sn-options>
+      <input type="search" slot="field" id="sum" required data-sn-model="sum" data-sn-options>
     </alloy-combobox>
     <output id="day" data-sn-text="day + '|' + sum"></output>
     <!-- in a loop: a pick in either field fills both; rows of the page's own; one query for every field -->
     <template data-sn-for="(att, i) in atts">
       <div class="att">
         <alloy-combobox data-sn-with="{ items: contactsLike(contacts, attQ), keyOf: (c) => c.id, nameOf: (c) => c.name }"
-                        data-sn-on-search="attQ = $event.detail" data-sn-on-pick="atts[i].email = $event.detail.email">
+                        data-sn-on-query="attQ = $event.detail" data-sn-on-pick="atts[i].email = $event.detail.email">
           <input slot="field" class="cn" aria-label="Name" data-sn-model="atts[i].cn" data-sn-options>
           <b slot="item" data-sn-text="$slot.item.name"></b>
         </alloy-combobox>
         <alloy-combobox data-sn-with="{ items: contactsLike(contacts, attQ), keyOf: (c) => c.id, nameOf: (c) => c.email }"
-                        data-sn-on-search="attQ = $event.detail" data-sn-on-pick="atts[i].cn = $event.detail.name">
+                        data-sn-on-query="attQ = $event.detail" data-sn-on-pick="atts[i].cn = $event.detail.name">
           <input slot="field" class="email" type="email" aria-label="Email" data-sn-model="atts[i].email" data-sn-options>
         </alloy-combobox>
       </div>

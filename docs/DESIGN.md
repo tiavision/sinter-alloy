@@ -341,15 +341,18 @@ month's keys).
 ## 4. Command palette: `<alloy-palette>` (built)
 
 ```html
-<alloy-palette data-sn-with="{ label: 'Commands', src: '/api/search/commands' }"></alloy-palette>
+<sn-resource name="found" src="/api/search/commands?q={q}" when="q" type="PaletteCommand[]"></sn-resource>
+<alloy-palette data-sn-with="{ label: 'Commands', commands: found, loading: $meta.found.loading }"
+               data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"></alloy-palette>
 ```
 
 - Opens with Ctrl+K / ⌘K, listened for by the component on its document (decided Q-C1, provisional: zero setup;
   `keys: false` turns it off for a page that binds its own), or its button, which shows the shortcut.
 - Commands: the page's own, collected when it opens (its navigation's links, "Go to"; its buttons with `data-shortcut`
-  or `aria-keyshortcuts`, "Actions"; hidden, inert and disabled ones left out), the `commands` prop, and with `src`
-  the server's answers: `GET <src>?q=` → `[{ id, label, href?, group?, keywords?, shortcut? }]` through sinter's request
-  layer, after 150 ms, the latest winning (decided Q-C2, provisional).
+  or `aria-keyshortcuts`, "Actions"; hidden, inert and disabled ones left out), and the `commands` prop. A server's
+  answers come through `commands` too: `query` gives the page the text, a resource reads it (as the combobox's). Up to
+  0.2 a `src` prop asked the server itself, a second way to load data beside `<sn-resource>`. "Nothing found" waits for a
+  pause in typing and, with `loading`, for the resource.
 - Ranking (`palette.ts`, pure): every word of the query must match a label (at its start, at a word's start, inside,
   or as letters in order), keywords count, accents are folded; an empty field shows the recent picks first (the last
   five, kept whole in localStorage, so a server's answer comes back too).
@@ -419,20 +422,21 @@ virtual list is the other half: it renders only the loaded rows in view.
 ```html
 <sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"></sn-resource>
 <alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
-                data-sn-on-search="q = $event.detail" data-sn-debounce-search="200"></alloy-combobox>
+                data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"></alloy-combobox>
 ```
 
 - **Free text.** The value is the field's text; a suggestion completes it. All six of caley's fields work so. A field that
   takes only an item of the list, with its id as the value, is a later mode (**Q-CB1**).
-- **The suggestions are the page's** (`items`, as in the sortable and the virtual list), for the text `search` gives. A
+- **The suggestions are the page's** (`items`, as in the sortable and the virtual list), for the text `query` gives. A
   first version took a `src` and asked the server itself, with callbacks for the answer's shape, the query and the
   text after a pick. That was a second way to load data beside `<sn-resource>`, without its types, API config, `select`
   and cache, and configuration as callbacks, which sinter's design principles rule out. With a resource, `when` is the
   least number of characters, `select` and helpers shape the answer, and contacts and server results are one
   expression.
-- **`search` at every keystroke**, so a filter over loaded data follows at once; `data-sn-debounce-search` on the tag is the
+- **`query` at every keystroke**, so a filter over loaded data follows at once; `data-sn-debounce-query` on the tag is the
   pause for a request, visible where the resource is. `''` when the list closes empties a resource with `when="q"`, and
-  lets several fields share one query.
+  lets several fields share one query. Not named `search`: a browser's own `search` event, from an `<input type="search">`
+  in the slot, would reach the same handler.
 - **The field.** Its own, bound with `data-sn-model`, or the page's in the slot `field`, as the pickers take a page's
   `button`: an id for a `<label for>`, a type, `required` and a model stay plain attributes of a plain input instead of
   props. It carries `data-sn-options` itself, since the compiler reads it there (the script says so when it is missing).
@@ -522,8 +526,8 @@ Decide these before the component they belong to is built.
 - **Q-SP1 — decided:** `aria-controls` from a `controls` prop. **Q-SP2:** a narrow-screen mode (stack the panes below a
   width), or leave narrow layouts to the page as caley's mail page does now?
 - **Q-D2 — decided:** the URL (`params`) is the assumed shape; `change` for anything else. **Q-C1 — provisional:** the
-  component listens for Ctrl/⌘+K; `keys: false` hands it to the page. **Q-C2 — provisional:** the page's commands, the
-  prop's, and `GET <src>?q=`. **Q-D3 — provisional:** no time picker; native `type="time"`. **Q-V1 — built**, with
+  component listens for Ctrl/⌘+K; `keys: false` hands it to the page. **Q-C2 — decided:** the page's
+  commands and the prop's, which may be a resource reading `query`. **Q-D3 — provisional:** no time picker; native `type="time"`. **Q-V1 — built**, with
   temper's `data-tm-lazy` still the first choice.
 - **Q-D1 — Native date inputs.** Keep native inputs as the default and use `alloy-date` only where the locale or
   marks matter (calendar, search), or replace them everywhere for consistency?

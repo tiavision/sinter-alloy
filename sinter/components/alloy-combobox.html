@@ -3,16 +3,16 @@
 
   <sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"></sn-resource>
   <alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
-                  data-sn-on-search="q = $event.detail" data-sn-debounce-search="200"></alloy-combobox>
+                  data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"></alloy-combobox>
 
   The value is the field's text: a suggestion completes it, and any other text is as good. The suggestions are the
-  page's: `search` says what to look for ('' once the list closes), and `items` is the page's answer, a resource that
+  page's: `query` says what to look for ('' once the list closes), and `items` is the page's answer, a resource that
   reads the text, a filter over a list the page has, or both together. The component asks no server itself.
 
   A page that wants its own field (an id for a <label for>, a type, required, a model of its own) puts it in the slot
   `field`:
 
-  <alloy-combobox data-sn-with="{ items: found(contacts, q), nameOf: (c) => c.name }" data-sn-on-search="q = $event.detail"
+  <alloy-combobox data-sn-with="{ items: found(contacts, q), nameOf: (c) => c.name }" data-sn-on-query="q = $event.detail"
                   data-sn-on-pick="email = $event.detail.email">
     <input slot="field" id="name" data-sn-model="name" data-sn-options>
   </alloy-combobox>
@@ -22,11 +22,11 @@
   - value / change: the text (data-sn-model), of the component's own field. label, placeholder: that field's.
   - text: the words (ComboboxText; English by default).
   - slot item: a row ($slot.item, $slot.index).
-  - search: the field's text, at every keystroke (data-sn-debounce-search waits for a pause), '' when the list closes.
+  - query: the field's text, at every keystroke (data-sn-debounce-query waits for a pause), '' when the list closes.
   - pick: the item chosen; prevented, the field is left as it is for the page to change.
   - Keys: sinter's data-sn-options (arrows, Enter, Tab, Escape); ArrowDown opens the list (in a textarea with Alt).
 -->
-<template data-sn-props="{ items: readonly any[] | null | undefined; keyOf?: (item: any) => string; nameOf?: (item: any) => string; value?: string; label?: string; placeholder?: string; text?: Partial<ComboboxText>; item: Slot<{ item: any; index: number }> }" data-sn-emits="{ change: string; search: string; pick: any }">
+<template data-sn-props="{ items: readonly any[] | null | undefined; keyOf?: (item: any) => string; nameOf?: (item: any) => string; value?: string; label?: string; placeholder?: string; text?: Partial<ComboboxText>; item: Slot<{ item: any; index: number }> }" data-sn-emits="{ change: string; query: string; pick: any }">
   <div class="alloy-combobox" data-tm-combo data-sn-state="{ open: false, said: '' }">
     <slot name="field"><input type="text" autocomplete="off" data-al-own data-sn-options data-sn-attr="{ value: value ?? '', 'aria-label': label, placeholder }"></slot>
     <div data-tm-menu role="listbox" data-sn-ref="list" data-sn-show="open && !!items?.length" data-sn-attr="{ 'aria-label': label ?? text?.list ?? 'Suggestions' }">

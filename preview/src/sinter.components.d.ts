@@ -15,7 +15,7 @@ declare module '*/alloy-combobox.html' {
   type ComboboxText = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').ComboboxText;
   const Base: typeof import('@tiaforge-ui/sinter/runtime/components').Component;
   /** the base of `@tiavision/sinter-alloy/sinter/components/alloy-combobox.ts`: props, events, refs and state as `alloy-combobox.html` declares them */
-  export class AlloyComboboxComponent extends Base<{ items: readonly any[] | null | undefined; keyOf?: (item: any) => string; nameOf?: (item: any) => string; value?: string; label?: string; placeholder?: string; text?: Partial<ComboboxText> }, { change: string; search: string; pick: any }, { list: HTMLElementTagNameMap["div"] }, { open: boolean; said: string }> {}
+  export class AlloyComboboxComponent extends Base<{ items: readonly any[] | null | undefined; keyOf?: (item: any) => string; nameOf?: (item: any) => string; value?: string; label?: string; placeholder?: string; text?: Partial<ComboboxText> }, { change: string; query: string; pick: any }, { list: HTMLElementTagNameMap["div"] }, { open: boolean; said: string }> {}
 }
 declare module '*/alloy-date.html' {
   type DateText = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').DateText;
@@ -46,7 +46,7 @@ declare module '*/alloy-palette.html' {
   type PaletteText = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').PaletteText;
   const Base: typeof import('@tiaforge-ui/sinter/runtime/components').Component;
   /** the base of `@tiavision/sinter-alloy/sinter/components/alloy-palette.ts`: props, events, refs and state as `alloy-palette.html` declares them */
-  export class AlloyPaletteComponent extends Base<{ label: string; src?: string; commands?: readonly PaletteCommand[]; keys?: 'mod+k' | false; text?: Partial<PaletteText> }, { pick: PaletteCommand }, { open: HTMLElementTagNameMap["button"] }, { q: string; results: any[]; loading: boolean; mac: boolean }> {}
+  export class AlloyPaletteComponent extends Base<{ label: string; commands?: readonly PaletteCommand[] | null; loading?: boolean; keys?: 'mod+k' | false; text?: Partial<PaletteText> }, { query: string; pick: PaletteCommand }, { open: HTMLElementTagNameMap["button"] }, { q: string; results: any[]; typing: boolean; mac: boolean }> {}
 }
 declare module '*/alloy-range.html' {
   type DateRange = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').DateRange;

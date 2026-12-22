@@ -258,20 +258,29 @@ target). With keys a drag is the slow way: offer the same move as a command ("Mo
 </picture>
 
 ```html
-<alloy-palette data-sn-with="{ label: 'Commands', src: '/api/search/commands' }"></alloy-palette>
+<alloy-palette data-sn-with="{ label: 'Commands' }"></alloy-palette>
 ```
 
 Ctrl+K (⌘K on a Mac) or its button opens it. With no setup it lists the page's own navigation (`nav a[href]`) and
-buttons with a shortcut (`data-shortcut`, `aria-keyshortcuts`), as they are when it opens; a page adds its own
-`commands`, and with `src` the server's answers as the user types:
+buttons with a shortcut (`data-shortcut`, `aria-keyshortcuts`), as they are when it opens. A page adds its own
+`commands`: a list, or a resource that reads the text typed, which `query` gives (`''` when it closes):
 
+```html
+<sn-resource name="found" src="/api/search/commands?q={q}" when="q" type="PaletteCommand[]"></sn-resource>
+
+<alloy-palette data-sn-with="{ label: 'Commands', commands: found, loading: $meta.found.loading }"
+               data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"></alloy-palette>
 ```
-GET /api/search/commands?q=rec      →      [{ "id", "label", "href"?, "group"?, "keywords"?, "shortcut"? }]
-```
+
+A command is `{ id, label, href?, group?, keywords?, shortcut? }` (`PaletteCommand`). Both kinds together are one
+expression: `commands: [...own, ...found]`.
 
 Typing ranks them (every word must match: at the start, at a word's start, inside, or as an abbreviation; accents
 ignored); an empty field shows the recent picks first. Picking one follows its link, clicks the page's button, or emits
 `pick` for a page's own command. Keys: the arrows through the list, Enter, Escape. `keys: false` turns the shortcut off.
+
+**From 0.2:** `src` is gone (the resource above does its work), and so is `text.results`: give the server's commands a
+`group`. Their ids no longer get a `remote:` prefix in `pick`.
 
 ## `<alloy-combobox>`
 
@@ -284,11 +293,11 @@ ignored); an empty field shows the recent picks first. Picking one follows its l
 <sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"></sn-resource>
 
 <alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
-                data-sn-on-search="q = $event.detail" data-sn-debounce-search="200"></alloy-combobox>
+                data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"></alloy-combobox>
 ```
 
 A text field and the suggestions for what is typed in it. The value is the text: a suggestion completes it, and any
-other text is as good. The component asks no server: `search` says what to look for (`''` once the list closes), and
+other text is as good. The component asks no server: `query` says what to look for (`''` once the list closes), and
 `items` is the page's answer. That is a resource that reads the text, as above, a filter over a list the page has, or
 both together; the resource brings its cache, types and `select`, and drops late answers.
 
@@ -297,7 +306,7 @@ A page that wants its own field (an `id` for a `<label for>`, a `type`, `require
 
 ```html
 <alloy-combobox data-sn-with="{ items: contactsLike(contacts, q), keyOf: (c) => c.id, nameOf: (c) => c.name }"
-                data-sn-on-search="q = $event.detail" data-sn-on-pick="guest.email = $event.detail.email">
+                data-sn-on-query="q = $event.detail" data-sn-on-pick="guest.email = $event.detail.email">
   <input slot="field" id="guest" data-sn-model="guest.name" data-sn-options>
 </alloy-combobox>
 ```
@@ -309,7 +318,7 @@ A page that wants its own field (an `id` for a `<label for>`, a `type`, `require
 | `value` / event `change` | the text, for `data-sn-model`, of the component's own field; `label`, `placeholder` are that field's |
 | `text` | the words (`ComboboxText`) |
 | slot `field`, slot `item` | the page's own field; a row: `$slot.item`, `$slot.index` |
-| event `search` | the field's text at every keystroke, `''` when the list closes. `data-sn-debounce-search` waits for a pause: use it when a request follows |
+| event `query` | the field's text at every keystroke, `''` when the list closes. `data-sn-debounce-query` waits for a pause: use it when a request follows |
 | event `pick` | the item chosen; cancelable: prevented, the field is left for the page to change (an address list: `to = withAddress(to, $event.detail)`) |
 
 A failed request leaves a resource's last data in place; `items: $meta.names.error ? [] : names` shows none then.

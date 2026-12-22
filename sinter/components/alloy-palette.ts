@@ -1,24 +1,26 @@
-// The script of <alloy-palette>: the shortcut, the dialog, the commands (the page's own, the props', the server's),
+// The script of <alloy-palette>: the shortcut, the dialog, the commands (the page's own and the prop's),
 // their ranking as the user types, and running the one picked.
-import { instance, navigate, type App } from '@tiaforge-ui/sinter';
+import { navigate } from '@tiaforge-ui/sinter';
 import { AlloyPaletteComponent } from './alloy-palette.html';
 import { collect, rank, remember, withRecent } from '../palette.js';
 import type { PaletteCommand, PaletteText } from '../sinter.types.js';
 
 const ENGLISH: PaletteText = {
   open: 'Search commands', placeholder: 'Type a command or search', empty: 'Nothing found',
-  recent: 'Recent', pages: 'Go to', actions: 'Actions', results: 'Results',
+  recent: 'Recent', pages: 'Go to', actions: 'Actions',
 };
 const RECENT = 'sn:alloy-palette:recent';
 
 export class AlloyPalette extends AlloyPaletteComponent {
   #stop = new AbortController();
-  #local: PaletteCommand[] = [];
-  #remote: PaletteCommand[] = [];
+  /** the page's links and buttons, as they were when it opened */
+  #found: PaletteCommand[] = [];
+  /** the prop's commands the list was made of; the text of the last `query` */
+  #given: readonly PaletteCommand[] | null | undefined;
+  #queried = '';
   #elements = new Map<string, HTMLElement>();
   #back: HTMLElement | null = null;
   #timer = 0;
-  #asked = 0;
 
   connected() {
     // the dialog's contents render when it opens (sinter defers them): the field is reached through events and after
@@ -39,12 +41,18 @@ export class AlloyPalette extends AlloyPaletteComponent {
     this.root.addEventListener('pick', (e) => this.#run((e as CustomEvent<PaletteCommand>).detail), { signal });
     dialog.addEventListener('close', () => {
       clearTimeout(this.#timer);
+      this.#tell('');
       this.#back?.focus();
     }, { signal });
     // Escape in the field: sinter's combobox keeps the key while its list shows and sends sn-dismiss; it closes the palette
     this.root.addEventListener('sn-dismiss', () => dialog.open && dialog.close(), { signal });
     // a click on the backdrop closes it
     dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }, { signal });
+  }
+
+  // the page's answer to `query`
+  propsChanged() {
+    if (this.props.commands !== this.#given && this.#dialog().open) this.#list();
   }
 
   disconnected() {
@@ -60,8 +68,7 @@ export class AlloyPalette extends AlloyPaletteComponent {
     const t = this.#text(), dialog = this.#dialog();
     const found = collect(document, { pages: t.pages, actions: t.actions }, this.root);
     this.#elements = found.elements;
-    this.#local = [...(this.props.commands ?? []), ...found.commands];
-    this.#remote = [];
+    this.#found = found.commands;
     this.#back = document.activeElement as HTMLElement | null;
     this.state.q = '';
     this.#query('');
@@ -73,27 +80,24 @@ export class AlloyPalette extends AlloyPaletteComponent {
   }
 
   #query(q: string) {
-    const t = this.#text();
-    this.state.results = q.trim() ? rank(q, [...this.#local, ...this.#remote]) : withRecent(this.#local, recent(), t.recent);
+    this.state.q = q;
+    // "Nothing found" waits for a pause, in which the page may have asked its server
+    this.state.typing = true;
     clearTimeout(this.#timer);
-    const src = this.props.src;
-    if (!src || !q.trim()) { this.state.loading = false; return; }
-    this.state.loading = true;
-    const asked = ++this.#asked;
-    this.#timer = window.setTimeout(async () => {
-      const app = mounted(this.root);
-      try {
-        const got = await (app ? app.request(`${src}${src.includes('?') ? '&' : '?'}q=${encodeURIComponent(q)}`) : Promise.resolve([]));
-        if (asked !== this.#asked) return; // a later query has asked since
-        this.#remote = (Array.isArray(got) ? got : []).filter((c): c is PaletteCommand => !!c && typeof c.id === 'string' && typeof c.label === 'string')
-          .map((c) => ({ ...c, id: `remote:${c.id}`, group: c.group ?? t.results }));
-      } catch {
-        if (asked !== this.#asked) return;
-        this.#remote = [];
-      }
-      this.state.loading = false;
-      this.state.results = rank(this.#dialog().querySelector('input')?.value ?? q, [...this.#local, ...this.#remote]);
-    }, 150);
+    this.#timer = window.setTimeout(() => (this.state.typing = false), 300);
+    this.#list();
+    this.#tell(q.trim());
+  }
+
+  #list() {
+    const { q } = this.state, all = [...((this.#given = this.props.commands) ?? []), ...this.#found];
+    this.state.results = q.trim() ? rank(q, all) : withRecent(all, recent(), this.#text().recent);
+  }
+
+  #tell(q: string) {
+    if (q === this.#queried) return;
+    this.#queried = q;
+    this.emit('query', q);
   }
 
   #run(c: PaletteCommand) {
@@ -115,10 +119,4 @@ function recent(): PaletteCommand[] {
 }
 function write(list: PaletteCommand[]) {
   try { globalThis.localStorage?.setItem(RECENT, JSON.stringify(list)); } catch { /* not kept */ }
-}
-function mounted(el: Element): App | null {
-  for (let n: Node | null = el; n; n = n.parentNode) {
-    try { return instance(n as Element | Document); } catch { /* not a mount root */ }
-  }
-  return null;
 }

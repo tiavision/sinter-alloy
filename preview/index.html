@@ -205,12 +205,12 @@
       <div data-tm-layout="row" data-tm-gap="md" data-tm-align="center">
         <alloy-combobox data-sn-model="assignee"
                         data-sn-with="{ label: 'Assignee', placeholder: 'Type a name', items: peopleLike(assigneeQ) }"
-                        data-sn-on-search="assigneeQ = $event.detail"></alloy-combobox>
+                        data-sn-on-query="assigneeQ = $event.detail"></alloy-combobox>
         <span data-tm-caption data-sn-text="'value: ' + assignee"></span>
       </div>
       <pre class="code">&lt;sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"&gt;&lt;/sn-resource&gt;
 &lt;alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
-                data-sn-on-search="q = $event.detail" data-sn-debounce-search="200"&gt;&lt;/alloy-combobox&gt;</pre>
+                data-sn-on-query="q = $event.detail" data-sn-debounce-query="200"&gt;&lt;/alloy-combobox&gt;</pre>
     </section>
 
     <!-- ── Long list ── -->

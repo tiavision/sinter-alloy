@@ -1,4 +1,4 @@
-// The script of <alloy-combobox>: the list opened and closed, what is typed told to the page (`search`), a pick written
+// The script of <alloy-combobox>: the list opened and closed, what is typed told to the page (`query`), a pick written
 // into the field. The rows are markup over `items`; the keys and the mark are sinter's data-sn-options.
 import { AlloyComboboxComponent } from './alloy-combobox.html';
 
@@ -9,7 +9,7 @@ type Field = HTMLInputElement | HTMLTextAreaElement;
 
 export class AlloyCombobox extends AlloyComboboxComponent {
   #stop = new AbortController();
-  /** the text of the last `search` */
+  /** the text of the last `query` */
   #searched = '';
   /** the items shown, and whether they came after the last keystroke */
   #items: readonly any[] | null | undefined;
@@ -79,7 +79,7 @@ export class AlloyCombobox extends AlloyComboboxComponent {
   #tell(text: string) {
     if (text === this.#searched) return;
     this.#searched = text;
-    this.emit('search', text);
+    this.emit('query', text);
   }
 
   #search(field: Field) {

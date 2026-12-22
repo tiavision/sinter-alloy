@@ -6,8 +6,8 @@
 </head>
 <body>
   <!-- The page's own commands (its navigation and its buttons with shortcuts), one of the page's (handled by `pick`),
-       and the server's answers to /api/commands?q=. -->
-  <main data-sn-state="{ refreshed: 0, picked: '' }" data-tm-layout="stack" data-tm-gap="md">
+       and a resource's, for the text typed. -->
+  <main data-sn-state="{ q: '', refreshed: 0, picked: '' }" data-tm-layout="stack" data-tm-gap="md">
     <nav data-tm-layout="row" data-tm-gap="sm">
       <a href="/">Overview</a>
       <a href="/board/">Board</a>
@@ -16,7 +16,9 @@
     <button type="button" data-shortcut="r" data-sn-on-click="refreshed = refreshed + 1">Refresh mail</button>
     <output id="refreshed" data-sn-text="refreshed"></output>
     <output id="picked" data-sn-text="picked"></output>
-    <alloy-palette data-sn-with="{ label: 'Commands', src: '/api/commands', commands: [{ id: 'theme', label: 'Switch theme', keywords: 'dark light' }] }"
+    <sn-resource name="found" src="/api/commands?q={q}" when="q" type="PaletteCommand[]"></sn-resource>
+    <alloy-palette data-sn-with="{ label: 'Commands', loading: $meta.found.loading, commands: [{ id: 'theme', label: 'Switch theme', keywords: 'dark light' }, ...found] }"
+                   data-sn-on-query="q = $event.detail" data-sn-debounce-query="150"
                    data-sn-on-pick="picked = $event.detail.id"></alloy-palette>
   </main>
 </body>
