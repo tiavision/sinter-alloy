@@ -51,7 +51,9 @@ export class AlloyVirtual extends AlloyVirtualComponent {
       this.#rows.observe(root, { childList: true });
       for (const row of root.querySelectorAll<HTMLElement>('[data-al-index]')) this.#resize.observe(row, BORDER);
     }
-    this.#viewport = root.clientHeight;
+    // the stylesheets are in: the box's own height, whatever it is
+    if (document.readyState !== 'complete') addEventListener('load', () => { this.#viewport = this.#height(); this.#schedule(); }, { signal, once: true });
+    this.#viewport = this.#height();
     this.#take();
     this.#schedule();
   }
@@ -69,6 +71,10 @@ export class AlloyVirtual extends AlloyVirtualComponent {
     this.#rows?.disconnect();
     cancelAnimationFrame(this.#frame);
   }
+
+  /** The box's height. While the page loads, no more than the window's: the script may run before the stylesheets that
+   * limit the box, which is then as tall as its rows, so all of them would render and the next page be asked for. */
+  #height = (): number => (document.readyState === 'complete' ? this.root.clientHeight : Math.min(this.root.clientHeight, innerHeight));
 
   /** the sum of the heights measured, for the estimate */
   #measured = 0;
@@ -91,7 +97,7 @@ export class AlloyVirtual extends AlloyVirtualComponent {
     let changed = false;
     for (const e of entries) {
       if (e.target === this.root) {
-        const h = this.root.clientHeight; // layout is done when the observer runs: no forced layout
+        const h = this.#height(); // layout is done when the observer runs: no forced layout
         if (h !== this.#viewport) { this.#viewport = h; changed = true; }
         continue;
       }

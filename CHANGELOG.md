@@ -19,4 +19,6 @@
 
 ### Fixed
 
+- `<alloy-virtual>`: when its script runs before the page's stylesheets are there, it no longer renders every loaded
+  row and asks for the next page.
 - `<alloy-palette>`: closed and opened again at once, it says "Nothing found" and asks for commands as usual.

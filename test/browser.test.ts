@@ -778,6 +778,28 @@ test('virtual: scrolling a little renders nothing; a row that grows keeps the vi
   await check();
 });
 
+test('virtual: stylesheets that come after the script: neither all rows rendered nor a second page asked for', async () => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  let styled!: () => void;
+  const gate = new Promise<void>((r) => (styled = r));
+  await page.route('**/*.css', async (r) => { await gate; await r.continue(); });
+  await page.goto(base + 'virtual/', { waitUntil: 'commit' });
+  const list = page.locator('.alloy-virtual');
+  await page.waitForTimeout(800); // the script has connected and measured the box without its styles, where the engine runs it
+  styled();
+  await page.waitForLoadState('load');
+  await expect.poll(() => list.evaluate((el) => el.clientHeight)).toBeLessThan(400);
+  await page.waitForSelector('.alloy-virtual [role="listitem"]');
+  await page.waitForTimeout(300);
+  expect(await page.locator('#loaded').textContent()).toBe('100');
+  expect(await page.locator('.alloy-virtual [role="listitem"]').count()).toBeLessThan(40);
+  // and it still loads the next page when scrolled to the end
+  await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect.poll(() => page.locator('#loaded').textContent()).toBe('200');
+  await ctx.close();
+});
+
 const offered = (page: Page, box: string) => page.locator(`${box} [role=option]:visible`).allTextContents();
 
 test('combobox: the server asked once typing pauses, a marked option picked with Enter; Escape and ArrowDown', async () => {
