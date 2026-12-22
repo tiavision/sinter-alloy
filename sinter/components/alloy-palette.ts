@@ -40,6 +40,8 @@ export class AlloyPalette extends AlloyPaletteComponent {
     }, { signal });
     this.root.addEventListener('pick', (e) => this.#run((e as CustomEvent<PaletteCommand>).detail), { signal });
     dialog.addEventListener('close', () => {
+      // `close` comes a frame after close(): by then the palette may be open again, with new text in it
+      if (dialog.open) return;
       clearTimeout(this.#timer);
       this.#tell('');
       this.#back?.focus();

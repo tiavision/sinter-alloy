@@ -82,6 +82,7 @@ beforeAll(async () => {
       }
       if (url.pathname === '/api/commands') {
         const q = (url.searchParams.get('q') ?? '').toLowerCase();
+        asked.push(q);
         return json(200, [{ id: 'inv', label: 'Invoice #2405', href: '/split/', group: 'Messages' }, { id: 'team', label: 'Team sync', group: 'Events' }]
           .filter((c) => c.label.toLowerCase().includes(q)));
       }
@@ -573,26 +574,15 @@ test('range: two picks write the URL\'s parameters; presets; Clear removes them'
   expect(await page.locator('#url .al-hint').textContent()).toBe('Now pick the last day');
   await day('2026-11-12').hover();
   expect(await day('2026-11-14').evaluate((el) => el.classList.contains('between'))).toBe(true);
-  const said: string[] = [];
-  page.on('console', (m) => said.push(`${m.type()}: ${m.text()}`));
+  // the page has no link to itself, so navigate() loads it: on CI's WebKit that takes a second or more
   await day('2026-11-10').click();
-  try {
-    await expect.poll(() => page.locator('#url-range').textContent()).toBe('2026-11-10/2026-11-16');
-  } catch (e) {
-    // what the page was at, for a failure seen only on CI's WebKit
-    console.log('range diagnostics', JSON.stringify({
-      url: page.url(), toggle: await toggle.textContent(), hint: await page.locator('#url .al-hint').textContent().catch(() => null),
-      open: await page.locator('#url [popover]').evaluate((el) => el.matches(':popover-open')),
-      picked: await page.$$eval('#url [data-al-day].picked, #url [data-al-day][aria-selected="true"]', (els) => els.map((x) => x.getAttribute('data-al-day'))),
-      navigation: await page.evaluate(() => typeof (window as unknown as { navigation?: unknown }).navigation), said,
-    }));
-    throw e;
-  }
-  expect(new URL(page.url()).search).toBe('?start=2026-11-10&end=2026-11-16');
+  await page.waitForURL(/\?start=2026-11-10&end=2026-11-16$/);
+  await expect.poll(() => page.locator('#url-range').textContent(), { timeout: 10_000 }).toBe('2026-11-10/2026-11-16');
   expect(await toggle.textContent()).toBe('Nov 10, 2026 – Nov 16, 2026');
   await toggle.click();
   await page.locator('#url [data-al-preset="clear"]').click();
-  await expect.poll(() => new URL(page.url()).search).toBe('');
+  await page.waitForURL(/\/dates\/$/);
+  await expect.poll(() => page.locator('#url-range').textContent(), { timeout: 10_000 }).toBe('/');
   // a range the page applies itself: a preset
   await page.locator('#state button[aria-haspopup]').click();
   await page.locator('#state [data-al-preset="last7"]').click();
@@ -706,6 +696,27 @@ test('palette: a page button runs, a page command emits pick, the server\'s answ
   await page.keyboard.press('Escape');
   await expect.poll(() => dialog.evaluate((d) => (d as HTMLDialogElement).open)).toBe(false);
   await page.evaluate(() => localStorage.clear());
+  await check();
+});
+
+test('palette: closed and opened again before the browser says it closed', async () => {
+  const { page, check } = await open('palette/');
+  await page.keyboard.press('Control+k');
+  const field = page.locator('.alloy-palette input');
+  await expect.poll(() => field.evaluate((el) => el === document.activeElement)).toBe(true);
+  // in one task: `close` comes a frame later, when the palette is open again and has text typed in it
+  await page.evaluate(() => {
+    const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true }));
+    key();
+    key();
+    const el = document.querySelector<HTMLInputElement>('.alloy-palette input')!;
+    el.value = 'zzz';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect.poll(() => page.locator('.alloy-palette dialog p').count()).toBe(1);
+  expect(await page.locator('.alloy-palette dialog p').textContent()).toBe('Nothing found');
+  expect(await field.inputValue()).toBe('zzz');
+  expect(asked.at(-1)).toBe('zzz');
   await check();
 });
 
