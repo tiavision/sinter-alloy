@@ -14,6 +14,7 @@
   <main class="page" data-tm-layout="stack" data-tm-gap="xl"
         data-sn-state="{
           assignee: '',
+          assigneeQ: '',
           folders: [
             { id: 'f1', name: 'Follow-up', unread: 3 },
             { id: 'f2', name: 'Receipts', unread: 0 },
@@ -199,14 +200,17 @@
         <span data-tm-badge data-tm-tone="success">Built</span>
         <code>&lt;alloy-combobox&gt;</code>
       </div>
-      <p class="lede">A text field with suggestions for what is typed: the page's own (here: made-up people), the
-        server's as you type, or both. Arrows and Enter pick one; any other text is as good.</p>
+      <p class="lede">A text field with suggestions for what is typed: a resource that reads the text, a
+        filter over a list (here: made-up people), or both. Arrows and Enter pick one; any other text is as good.</p>
       <div data-tm-layout="row" data-tm-gap="md" data-tm-align="center">
         <alloy-combobox data-sn-model="assignee"
-                        data-sn-with="{ label: 'Assignee', placeholder: 'Type a name', options: peopleLike }"></alloy-combobox>
+                        data-sn-with="{ label: 'Assignee', placeholder: 'Type a name', items: peopleLike(assigneeQ) }"
+                        data-sn-on-search="assigneeQ = $event.detail"></alloy-combobox>
         <span data-tm-caption data-sn-text="'value: ' + assignee"></span>
       </div>
-      <pre class="code">&lt;alloy-combobox data-sn-model="task.assignee" data-sn-with="{ label: 'Assignee', src: '/api/people/names' }"&gt;&lt;/alloy-combobox&gt;</pre>
+      <pre class="code">&lt;sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"&gt;&lt;/sn-resource&gt;
+&lt;alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
+                data-sn-on-search="q = $event.detail" data-sn-debounce-search="200"&gt;&lt;/alloy-combobox&gt;</pre>
     </section>
 
     <!-- ── Long list ── -->

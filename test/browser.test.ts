@@ -812,8 +812,17 @@ test('combobox: a late answer is dropped, a failed one offers nothing, Tab befor
   expect(await page.evaluate(() => document.activeElement!.id)).toBe('to');
   await field.fill('boom');
   await expect.poll(() => asked.at(-1)).toBe('boom');
-  await expect.poll(() => page.locator('#short [role=status]').textContent()).toBe('0 suggestions');
+  await expect.poll(() => offered(page, '#short')).toEqual([]);
+  // the list closed (the page's query is empty again), the last search's names are not offered to the next one
+  await field.fill('an');
+  await expect.poll(() => offered(page, '#short')).toEqual(['Ann', 'Anna']);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  slow = () => 300;
+  await field.fill('b');
+  await page.waitForTimeout(50);
   expect(await offered(page, '#short')).toEqual([]);
+  await expect.poll(() => offered(page, '#short')).toEqual(['Ben']);
   await check();
 });
 
@@ -822,7 +831,7 @@ test('combobox: the last of several addresses, contacts before the server\'s, ea
   await page.click('label[for=to]');
   await page.keyboard.type('z@z.z, a');
   await page.waitForTimeout(250);
-  expect(asked).toEqual([]); // `min: 2` counts the entry, not the text
+  expect(asked).toEqual([]); // the page looks up the entry, once it has two characters
   await page.keyboard.type('l');
   await expect.poll(() => offered(page, '#to-box')).toEqual(['Alice Ames <alice@x.org>', 'Bob Alder <bob@x.org>', 'alfred@y.org']);
   // the list's own edge keeps it open
@@ -867,7 +876,7 @@ test('combobox: text being composed is looked up when it is done; an open list t
   expect(await offered(page, '.att')).toEqual([]);
   await page.locator('.cn').evaluate((el) => el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
   await expect.poll(() => offered(page, '.att')).toEqual(['Alice Ames']);
-  // `options` is a new function at every render: showing its list must not render for ever
+  // `items` is a new list at every render: showing it must not render for ever
   const changes = await page.locator('.att').evaluate(async (el) => {
     let n = 0;
     const mo = new MutationObserver((l) => (n += l.length));

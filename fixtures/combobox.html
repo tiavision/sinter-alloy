@@ -5,34 +5,39 @@
   <title>@tiavision/sinter-alloy: a combobox</title>
 </head>
 <body>
-  <main data-sn-state="{ person: '', edited: 0, to: '', cc: '', sum: '', day: '', atts: [{ cn: '', email: '' }] }" data-sn-on-input="edited = edited + 1" data-tm-layout="stack" data-tm-gap="md">
+  <main data-sn-state="{ q: '', person: '', edited: 0, to: '', rcpt: '', sum: '', sumQ: '', day: '', attQ: '', atts: [{ cn: '', email: '' }] }" data-sn-on-input="edited = edited + 1" data-tm-layout="stack" data-tm-gap="md">
     <sn-resource name="contacts" src="/api/contacts" key="id" type="Contact[]"></sn-resource>
-    <!-- its own field, the server's answers -->
+    <sn-resource name="names" src="/api/names?q={q}" when="q" type="string[]"></sn-resource>
+    <sn-resource name="seen" src="/api/suggest-addrs?q={rcpt}" when="rcpt" select="addrs" type="string[]"></sn-resource>
+    <!-- its own field, a resource that reads the text -->
     <label id="short"><span>Person</span>
-      <alloy-combobox data-sn-model="person" data-sn-with="{ src: '/api/names' }"></alloy-combobox></label>
+      <alloy-combobox data-sn-model="person" data-sn-with="{ items: $meta.names.error ? [] : names }"
+                      data-sn-on-search="q = $event.detail" data-sn-debounce-search="150"></alloy-combobox></label>
     <output id="person" data-sn-text="person"></output>
     <!-- an address list (a mail's To): the last entry is completed, contacts and the server's addresses together -->
     <label for="to">To</label>
-    <alloy-combobox id="to-box" data-sn-with="{ min: 2, src: '/api/suggest-addrs', options: (q) => recipientsLike(contacts, q), keyOf: addressOf, query: lastAddress, insert: withAddress }">
+    <alloy-combobox id="to-box" data-sn-with="{ items: recipientsLike(contacts, seen ?? [], rcpt) }"
+                    data-sn-on-search="rcpt = lastAddress($event.detail)" data-sn-debounce-search="150"
+                    data-sn-on-pick="$event.preventDefault(); to = withAddress(to, $event.detail); edited = edited + 1">
       <input slot="field" id="to" required autocomplete="off" data-sn-model="to" data-sn-options>
     </alloy-combobox>
     <output id="to-out" data-sn-text="to"></output>
     <!-- the page applies the pick itself: the suggestion leaves the text and sets a day -->
-    <alloy-combobox id="sum-box" data-sn-with="{ options: dayHints, label: 'Title' }"
+    <alloy-combobox data-sn-with="{ items: dayHints(sumQ), nameOf: (h) => h.label, label: 'Title' }" data-sn-on-search="sumQ = $event.detail"
                     data-sn-on-pick="$event.preventDefault(); day = $event.detail.day; sum = sum.slice($event.detail.cut)">
       <input slot="field" id="sum" required data-sn-model="sum" data-sn-options>
     </alloy-combobox>
     <output id="day" data-sn-text="day + '|' + sum"></output>
-    <!-- in a loop: a pick in either field fills both; rows of the page's own -->
+    <!-- in a loop: a pick in either field fills both; rows of the page's own; one query for every field -->
     <template data-sn-for="(att, i) in atts">
       <div class="att">
-        <alloy-combobox data-sn-with="{ options: (q) => contactsLike(contacts, q), labelOf: contactLabel, insert: (_, p) => p.name }"
-                        data-sn-on-pick="atts[i].email = $event.detail.email">
+        <alloy-combobox data-sn-with="{ items: contactsLike(contacts, attQ), keyOf: (c) => c.id, nameOf: (c) => c.name }"
+                        data-sn-on-search="attQ = $event.detail" data-sn-on-pick="atts[i].email = $event.detail.email">
           <input slot="field" class="cn" aria-label="Name" data-sn-model="atts[i].cn" data-sn-options>
-          <b slot="option" data-sn-text="$slot.option.name"></b>
+          <b slot="item" data-sn-text="$slot.item.name"></b>
         </alloy-combobox>
-        <alloy-combobox data-sn-with="{ options: (q) => contactsLike(contacts, q), labelOf: contactLabel, insert: (_, p) => p.email }"
-                        data-sn-on-pick="atts[i].cn = $event.detail.name">
+        <alloy-combobox data-sn-with="{ items: contactsLike(contacts, attQ), keyOf: (c) => c.id, nameOf: (c) => c.email }"
+                        data-sn-on-search="attQ = $event.detail" data-sn-on-pick="atts[i].cn = $event.detail.name">
           <input slot="field" class="email" type="email" aria-label="Email" data-sn-model="atts[i].email" data-sn-options>
         </alloy-combobox>
       </div>

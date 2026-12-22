@@ -15,7 +15,7 @@ declare module '*/alloy-combobox.html' {
   type ComboboxText = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').ComboboxText;
   const Base: typeof import('@tiaforge-ui/sinter/runtime/components').Component;
   /** the base of `@tiavision/sinter-alloy/sinter/components/alloy-combobox.ts`: props, events, refs and state as `alloy-combobox.html` declares them */
-  export class AlloyComboboxComponent extends Base<{ value?: string; label?: string; placeholder?: string; options?: (query: string) => readonly any[]; src?: string; read?: (answer: any) => readonly any[]; min?: number; labelOf?: (option: any) => string; keyOf?: (option: any) => string; query?: (text: string) => string; insert?: (text: string, option: any) => string; text?: Partial<ComboboxText> }, { change: string; pick: any }, { list: HTMLElementTagNameMap["div"] }, { q: string; said: string; loading: boolean; list: any[] }> {}
+  export class AlloyComboboxComponent extends Base<{ items: readonly any[] | null | undefined; keyOf?: (item: any) => string; nameOf?: (item: any) => string; value?: string; label?: string; placeholder?: string; text?: Partial<ComboboxText> }, { change: string; search: string; pick: any }, { list: HTMLElementTagNameMap["div"] }, { open: boolean; said: string }> {}
 }
 declare module '*/alloy-date.html' {
   type DateText = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').DateText;

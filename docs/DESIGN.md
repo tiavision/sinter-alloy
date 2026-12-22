@@ -417,32 +417,38 @@ virtual list is the other half: it renders only the loaded rows in view.
 ## 6. Combobox: `<alloy-combobox>` (built)
 
 ```html
-<alloy-combobox data-sn-model="task.assignee" data-sn-with="{ label: 'Assignee', src: '/api/people/names' }"></alloy-combobox>
+<sn-resource name="names" src="/api/people/names?q={q}" when="q" type="string[]"></sn-resource>
+<alloy-combobox data-sn-model="task.assignee" data-sn-with="{ items: names, label: 'Assignee' }"
+                data-sn-on-search="q = $event.detail" data-sn-debounce-search="200"></alloy-combobox>
 ```
 
 - **Free text.** The value is the field's text; a suggestion completes it. All six of caley's fields work so. A field that
-  takes only an option of the list, with its id as the value, is a later mode (**Q-CB1**).
-- **Where suggestions come from.** `src`, the assumed shape (`GET <src>?q=` → strings, `{ label }` objects, or an object
-  holding such a list), through sinter's request layer after 150 ms; `options(query)`, the page's own, shown at once and
-  listed first; both, each key once. `read` adapts an API of another shape.
+  takes only an item of the list, with its id as the value, is a later mode (**Q-CB1**).
+- **The suggestions are the page's** (`items`, as in the sortable and the virtual list), for the text `search` gives. A
+  first version took a `src` and asked the server itself, with callbacks for the answer's shape, the query and the
+  text after a pick. That was a second way to load data beside `<sn-resource>`, without its types, API config, `select`
+  and cache, and configuration as callbacks, which sinter's design principles rule out. With a resource, `when` is the
+  least number of characters, `select` and helpers shape the answer, and contacts and server results are one
+  expression.
+- **`search` at every keystroke**, so a filter over loaded data follows at once; `data-sn-debounce-search` on the tag is the
+  pause for a request, visible where the resource is. `''` when the list closes empties a resource with `when="q"`, and
+  lets several fields share one query.
 - **The field.** Its own, bound with `data-sn-model`, or the page's in the slot `field`, as the pickers take a page's
   `button`: an id for a `<label for>`, a type, `required` and a model stay plain attributes of a plain input instead of
   props. It carries `data-sn-options` itself, since the compiler reads it there (the script says so when it is missing).
-- **A pick** emits `pick` (cancelable), then writes `insert(text, option)` into the field and sends an `input` event: the
-  field's model and any handler around it run as for typing. `query` and `insert` together complete a part of the text
-  (the last address of a list).
-- **Late answers.** A keystroke aborts the request before it; until the new answer the old options stay, so the list does
-  not flicker. sinter's Tab picks the only option, marked or not: while an answer is out that would replace what was
-  typed by an older text's option, so Tab only leaves the field then.
+- **A pick** emits `pick` (cancelable), then writes the item's text into the field and sends an `input` event: the
+  field's model and any handler around it run as for typing. A page that completes a part of the text (the last address
+  of a list) prevents it and writes the field's state.
+- **Tab.** sinter's Tab picks the only option, marked or not. Until `items` has changed since the last keystroke, that
+  option is an older text's, so Tab only leaves the field then.
 - **Keyboard and a11y.** The keys and `aria-activedescendant` are sinter's; the script adds `aria-expanded`,
   `aria-controls` (an id it makes: S13) and a polite count of the suggestions. ArrowDown opens a closed list. Text from an
   input method is looked up once it is composed.
 - **Styling.** temper's `data-tm-combo` and `data-tm-menu`; no CSS of its own.
-- Options are `any` until components are generic (S1).
-- Cost: 1.5 kB gzip.
-- Tests: the list and the answer's options (`combobox.ts`, pure); in the browsers, the four uses of
-  fixtures/combobox.html: the keys, late and failed answers, Tab before an answer, several addresses in a field, a pick
-  the page applies itself, fields in a loop, composed text.
+- Items are `any` until components are generic (S1).
+- Cost: 1.0 kB gzip.
+- Tests: in the browsers, the uses of fixtures/combobox.html: the keys, late and failed answers, Tab before an answer,
+  several addresses in a field, a pick the page applies itself, fields in a loop, composed text.
 
 ---
 
