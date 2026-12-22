@@ -20,3 +20,9 @@ export interface Person {
   name: string;
   note: string | null;
 }
+
+export interface Contact {
+  id: string;
+  name: string;
+  email: string;
+}

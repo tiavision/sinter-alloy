@@ -18,3 +18,8 @@ export function people(n: number): Array<{ id: string; name: string; initials: s
   crowds.set(n, made);
   return made;
 }
+
+/** The combobox's suggestions: the names with a word that starts with `q`, six at most. */
+export function peopleLike(q: string): string[] {
+  return people(144).map((p) => p.name).filter((n) => ` ${n}`.toLowerCase().includes(` ${q.toLowerCase()}`)).slice(0, 6);
+}

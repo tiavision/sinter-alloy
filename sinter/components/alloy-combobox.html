@@ -1,0 +1,38 @@
+<!--
+  alloy-combobox: a text field with a list of suggestions under it, from the page, the server or both. Public.
+
+  <alloy-combobox data-sn-model="task.assignee" data-sn-with="{ label: 'Assignee', src: '/api/people/names' }"></alloy-combobox>
+
+  The value is the field's text: a suggestion completes it, and any other text is as good. With `src` it asks the server
+  as the user types, the assumed shape:
+
+    GET <src>?q=<text>   →   ["Ann", …] or [{ "label", … }], or an object holding such a list
+
+  through sinter's request layer, after a 150 ms pause; a new keystroke aborts the request before it. A page that wants
+  its own field (an id for a <label for>, a type, required, a model of its own) puts it in the slot `field`:
+
+  <alloy-combobox data-sn-with="{ options: (q) => found(contacts, q), labelOf: (c) => c.name }" data-sn-on-pick="email = $event.detail.email">
+    <input slot="field" id="name" data-sn-model="name" data-sn-options>
+  </alloy-combobox>
+
+  - src, options: where the suggestions come from; `options` is given the query, shown at once and listed first.
+    read: the server's answer to a list, for an API of another shape. min: the characters it takes (1).
+  - labelOf, keyOf: an option's text (itself, or its `label`) and identity (its text); a repeated one is shown once.
+  - query: the part of the text to complete (an address list's last entry). insert: the text after a pick.
+  - value / change: the text (data-sn-model), of the component's own field. label, placeholder: that field's.
+  - text: the words (ComboboxText; English by default).
+  - slot option: a row ($slot.option, $slot.query).
+  - pick: the option chosen; prevented, the field is left as it is for the page to change.
+  - Keys: sinter's data-sn-options (arrows, Enter, Tab, Escape); ArrowDown opens the list (in a textarea with Alt).
+-->
+<template data-sn-props="{ value?: string; label?: string; placeholder?: string; options?: (query: string) => readonly any[]; src?: string; read?: (answer: any) => readonly any[]; min?: number; labelOf?: (option: any) => string; keyOf?: (option: any) => string; query?: (text: string) => string; insert?: (text: string, option: any) => string; text?: Partial<ComboboxText>; option: Slot<{ option: any; query: string }> }" data-sn-emits="{ change: string; pick: any }">
+  <div class="alloy-combobox" data-tm-combo data-sn-state="{ q: '', said: '', loading: false, list: /** @type {{ key: string; label: string; option: any }[]} */ ([]) }">
+    <slot name="field"><input type="text" autocomplete="off" data-al-own data-sn-options data-sn-attr="{ value: value ?? '', 'aria-label': label, placeholder }"></slot>
+    <div data-tm-menu role="listbox" data-sn-ref="list" data-sn-show="list.length > 0" data-sn-attr="{ 'aria-label': label ?? text?.list ?? 'Suggestions', 'aria-busy': loading ? 'true' : null }">
+      <template data-sn-for="o in list" data-sn-key="o.key">
+        <div role="option" tabindex="-1" data-sn-attr="{ 'data-al-key': o.key }"><slot name="option" data-sn-with="{ option: o.option, query: q }"><span data-sn-text="o.label"></span></slot></div>
+      </template>
+    </div>
+    <span data-tm-sr-only role="status" data-sn-text="said"></span>
+  </div>
+</template>

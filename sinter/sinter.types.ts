@@ -158,3 +158,11 @@ export interface DropMove {
   key: string;
   target: string;
 }
+
+/** The words of <alloy-combobox>. */
+export interface ComboboxText {
+  /** the list's accessible name, without a `label` */
+  list: string;
+  /** announced when suggestions are shown: "3 suggestions" */
+  count: (n: number) => string;
+}

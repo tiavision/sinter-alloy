@@ -83,6 +83,18 @@ const shots = {
     await page.keyboard.type('s');
     return [dialog];
   },
+  async combobox(page) {
+    const box = page.locator('.alloy-combobox');
+    await toTop(box);
+    await box.locator('input').click();
+    await page.mouse.move(0, 0); // no row under the pointer
+    await page.keyboard.type('ma');
+    const list = box.locator('[role=listbox]');
+    await list.waitFor();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    return [box.locator('input'), list];
+  },
   async virtual(page) {
     const box = page.locator('.list-box');
     await toTop(box);

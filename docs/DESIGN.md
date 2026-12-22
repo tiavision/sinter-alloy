@@ -1,7 +1,8 @@
 # sinter-alloy: design
 
 Status: every component is built: `<alloy-sortable>` (used in caley's mail sidebar in its page-wired form),
-`<alloy-board>`, `<alloy-split>`, `<alloy-date>`/`<alloy-range>`/`<alloy-month>`, `<alloy-palette>`, `<alloy-virtual>`.
+`<alloy-board>`, `<alloy-split>`, `<alloy-date>`/`<alloy-range>`/`<alloy-month>`, `<alloy-palette>`, `<alloy-virtual>`,
+`<alloy-combobox>`.
 The open questions below were answered with the recommendations, marked *provisional* where they are not settled.
 The browser tests below, written as "Chromium", run in Chromium, Firefox and WebKit (CI, `BROWSER=`); Firefox and
 WebKit cannot drive a touch drag, so there the touch tests send the pointer events a touch makes. A preview page (`preview/`, published at https://tiavision.github.io/sinter-alloy/)
@@ -92,6 +93,7 @@ reads clearly in an app's markup and cannot collide with an app's own components
 | Command palette | — | None. Shortcuts are `data-shortcut` buttons (src/islands/common.ts). | A missing feature. |
 | Long lists | mail list, contacts, search results | Mail and search are paginated by the server (offset pages in `$url.page`, keyset for search). Contacts loads every contact and filters in the browser, grouped by letter. temper's `data-tm-lazy` (content-visibility) is not used. | Fine at today's sizes; contacts grows with the address book. |
 | Resizable panes | mail: folders \| list \| reader | `<email-split>` (a component with a 34-line script), `clampWidth`/`keyWidth` helpers, keyboard handled on the tag, widths in persisted state (`mail-widths`), CSS for the handle. Used twice. | Bespoke; temper's backlog item 32 asks for it. |
+| Suggestions under a text field | compose (To, Cc, Bcc), event form (title, an attendee's name and address) | Six times by hand: temper's `data-tm-combo`, a `data-sn-options` input, an option loop, state for the field being completed, handlers for typing, leaving and Escape; a debounced resource for the addresses seen in mail. | The wiring is copied for every field. |
 
 ## Ranking
 
@@ -412,6 +414,36 @@ virtual list is the other half: it renders only the loaded rows in view.
   loaded rows, pages loading as the view reaches the end, `aria-posinset`/`aria-setsize`, back to the top); a scroll
   of a row or two changes nothing in the page; a row above the view that grows leaves the rows in view in place.
 
+## 6. Combobox: `<alloy-combobox>` (built)
+
+```html
+<alloy-combobox data-sn-model="task.assignee" data-sn-with="{ label: 'Assignee', src: '/api/people/names' }"></alloy-combobox>
+```
+
+- **Free text.** The value is the field's text; a suggestion completes it. All six of caley's fields work so. A field that
+  takes only an option of the list, with its id as the value, is a later mode (**Q-CB1**).
+- **Where suggestions come from.** `src`, the assumed shape (`GET <src>?q=` → strings, `{ label }` objects, or an object
+  holding such a list), through sinter's request layer after 150 ms; `options(query)`, the page's own, shown at once and
+  listed first; both, each key once. `read` adapts an API of another shape.
+- **The field.** Its own, bound with `data-sn-model`, or the page's in the slot `field`, as the pickers take a page's
+  `button`: an id for a `<label for>`, a type, `required` and a model stay plain attributes of a plain input instead of
+  props. It carries `data-sn-options` itself, since the compiler reads it there (the script says so when it is missing).
+- **A pick** emits `pick` (cancelable), then writes `insert(text, option)` into the field and sends an `input` event: the
+  field's model and any handler around it run as for typing. `query` and `insert` together complete a part of the text
+  (the last address of a list).
+- **Late answers.** A keystroke aborts the request before it; until the new answer the old options stay, so the list does
+  not flicker. sinter's Tab picks the only option, marked or not: while an answer is out that would replace what was
+  typed by an older text's option, so Tab only leaves the field then.
+- **Keyboard and a11y.** The keys and `aria-activedescendant` are sinter's; the script adds `aria-expanded`,
+  `aria-controls` (an id it makes: S13) and a polite count of the suggestions. ArrowDown opens a closed list. Text from an
+  input method is looked up once it is composed.
+- **Styling.** temper's `data-tm-combo` and `data-tm-menu`; no CSS of its own.
+- Options are `any` until components are generic (S1).
+- Cost: 1.5 kB gzip.
+- Tests: the list and the answer's options (`combobox.ts`, pure); in the browsers, the four uses of
+  fixtures/combobox.html: the keys, late and failed answers, Tab before an answer, several addresses in a field, a pick
+  the page applies itself, fields in a loop, composed text.
+
 ---
 
 ## What sinter-alloy needs from sinter (no changes made to sinter)
@@ -496,5 +528,7 @@ Decide these before the component they belong to is built.
   document (zero setup, hidden behaviour)?
 - **Q-C2 — Palette data:** the page's own links and shortcuts plus `GET <src>?q=` → `[{ id, label, href, group? }]`;
   is that shape right for caley's search, or should results carry an action besides a link?
+- **Q-CB1 — Combobox: only an option of the list?** A mode whose value is the option's id and that refuses other text. Left
+  out of the first version (decided): caley's fields take free text, and a page can store an id from `pick`.
 - **Q-V1 — Virtual list:** build at all, or rely on temper's `data-tm-lazy` until a list needs more? It needs nothing new
   from sinter's pagination (`append` mode), only S9 to load pages without a page handler.

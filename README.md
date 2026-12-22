@@ -1,7 +1,7 @@
 # @tiavision/sinter-alloy
 
 Opinionated components for [sinter](https://github.com/tiaforge/sinter): the part of a UI that needs a script
-because it cannot be written as attributes. Seven of them, all built. Built for [temper](https://github.com/tiaforge/temper) (a required peer),
+because it cannot be written as attributes. Eight of them, all built. Built for [temper](https://github.com/tiaforge/temper) (a required peer),
 first used by [caley](https://github.com/tiavision/caley).
 
 | Component | Status |
@@ -12,6 +12,7 @@ first used by [caley](https://github.com/tiavision/caley).
 | [`<alloy-date>`, `<alloy-range>`, `<alloy-day>`, `<alloy-month>`](#dates) | built: dates in the page's language, a range in the URL, a week or day to go to |
 | [`<alloy-drop>`](#alloy-drop) | built: items dragged onto targets (messages onto mailboxes), mouse and touch |
 | [`<alloy-palette>`](#alloy-palette) | built: a Ctrl+K command palette with no setup |
+| [`<alloy-combobox>`](#alloy-combobox) | built: a text field with suggestions from the page, the server or both |
 | [`<alloy-virtual>`](#alloy-virtual) | built: a long list over sinter's `append` pagination |
 
 **[Preview](https://tiavision.github.io/sinter-alloy/)**: every component running live, built from `preview/` and
@@ -272,6 +273,50 @@ Typing ranks them (every word must match: at the start, at a word's start, insid
 ignored); an empty field shows the recent picks first. Picking one follows its link, clicks the page's button, or emits
 `pick` for a page's own command. Keys: the arrows through the list, Enter, Escape. `keys: false` turns the shortcut off.
 
+## `<alloy-combobox>`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/combobox-dark.png">
+  <img src="docs/screenshots/combobox-light.png" width="302" alt="A text field with six people suggested under it, the second one marked">
+</picture>
+
+```html
+<alloy-combobox data-sn-model="task.assignee" data-sn-with="{ label: 'Assignee', src: '/api/people/names' }"></alloy-combobox>
+```
+
+A text field and the suggestions for what is typed in it. The value is the text: a suggestion completes it, and any
+other text is as good. With `src` it asks the server once typing pauses (150 ms), the latest text winning:
+
+```
+GET /api/people/names?q=an      →      ["Ann", "Anna"]  or  [{ "label", … }]  or an object holding such a list
+```
+
+A page that wants its own field (an `id` for a `<label for>`, a `type`, `required`) puts it in the slot `field`, with
+`data-sn-options` and its own model. Here contacts the page has, a pick filling two fields:
+
+```html
+<alloy-combobox data-sn-with="{ options: (q) => contactsLike(contacts, q), labelOf: contactLabel, insert: (_, c) => c.name }"
+                data-sn-on-pick="guest.email = $event.detail.email">
+  <input slot="field" id="guest" data-sn-model="guest.name" data-sn-options>
+</alloy-combobox>
+```
+
+| | |
+| --- | --- |
+| `src`, `read` | the URL asked with `?q=`; `read(answer)` gives the options of an answer of another shape |
+| `options` | `(query) => list`: the page's own, shown at once and before the server's |
+| `min` | how many characters it takes (1) |
+| `labelOf`, `keyOf` | an option's text (the string, or its `label`); its identity (its text): a repeated one is shown once |
+| `query`, `insert` | the part of the text to complete, and `(text, option)` → the text after a pick: an address list's last entry |
+| `value` / event `change` | the text, for `data-sn-model`, of the component's own field; `label`, `placeholder` are that field's |
+| `text` | the words (`ComboboxText`) |
+| slot `field`, slot `option` | the page's own field; a row: `$slot.option`, `$slot.query` |
+| event `pick` | the option chosen; cancelable: prevented, the field is left for the page to change |
+
+Keys: ArrowDown opens the list (in a textarea with Alt) and the arrows move through it, Enter picks, Tab picks the
+marked option or the only one, Escape closes. A pick reaches the page as typing does (an `input` event). A failed
+request offers nothing. The number of suggestions is announced.
+
 ## `<alloy-virtual>`
 
 <picture>
@@ -306,6 +351,7 @@ sinter/
   calendar.ts                      dates, grids, names, parsing and keys, pure
   popover.ts                       the pickers' popovers, opened from their button
   components/alloy-palette.html/.ts, palette.ts (ranking, the page's own commands)
+  components/alloy-combobox.html/.ts, combobox.ts (the list shown, an answer's options)
   components/alloy-virtual.html/.ts, virtual.ts (the window)
   board.ts                         the board's state machine, pure
   sortable.ts                      the state machine, pure

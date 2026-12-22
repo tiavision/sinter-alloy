@@ -34,6 +34,10 @@ const CARDS = [
 ];
 let cards = structuredClone(CARDS);
 let refuse = false;
+const CONTACTS = [{ id: '1', name: 'Alice Ames', email: 'alice@x.org' }, { id: '2', name: 'Bob Alder', email: 'bob@x.org' }];
+/** the combobox's queries, in order; its answers wait `slow` ms */
+const asked: string[] = [];
+let slow: (q: string) => number = () => 0;
 const writes: Array<[string, string, unknown]> = [];
 let server: Server;
 let base: string;
@@ -48,7 +52,7 @@ beforeAll(async () => {
     ],
     build: {
       outDir: dist, emptyOutDir: true,
-      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop', 'nested'].map((n) => [n, join(a.root, `${n}.html`)])) },
+      rollupOptions: { input: Object.fromEntries(['index', 'manual', 'text', 'board', 'board-state', 'split', 'dates', 'palette', 'virtual', 'drop', 'nested', 'combobox'].map((n) => [n, join(a.root, `${n}.html`)])) },
     },
   });
   server = createServer((req, res) => {
@@ -59,6 +63,14 @@ beforeAll(async () => {
       const json = (status: number, v: unknown) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(v)); };
       if (url.pathname === '/api/tasks' && req.method === 'GET') return json(200, tasks);
       if (url.pathname === '/api/cards' && req.method === 'GET') return json(200, cards);
+      if (url.pathname === '/api/contacts') return json(200, CONTACTS);
+      if (url.pathname === '/api/names' || url.pathname === '/api/suggest-addrs') {
+        const q = (url.searchParams.get('q') ?? '').toLowerCase();
+        asked.push(q);
+        const answer = url.pathname === '/api/names' ? ['Ann', 'Anna', 'Ben'].filter((n) => n.toLowerCase().startsWith(q))
+          : { addrs: ['alice@x.org', 'alfred@y.org'].filter((n) => n.includes(q)) };
+        return void setTimeout(() => json(q === 'boom' ? 500 : 200, answer), slow(q));
+      }
       if (url.pathname === '/api/people') {
         const limit = Number(url.searchParams.get('limit') ?? 100), after = url.searchParams.get('after');
         const from = after ? Number(after.slice(1)) + 1 : 0;
@@ -115,6 +127,8 @@ beforeEach(() => {
   cards = structuredClone(CARDS);
   refuse = false;
   writes.length = 0;
+  asked.length = 0;
+  slow = () => 0;
 });
 
 /** a tab on `path` that records policy violations and console and page errors */
@@ -135,7 +149,7 @@ async function open(path: string, options = {}): Promise<{ page: Page; check: ()
     document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: string[] }).__v.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   await page.goto(base + path);
-  await page.waitForSelector('li[data-al-key], [role="separator"], .alloy-date, .alloy-palette, .alloy-virtual, [data-al-drag]');
+  await page.waitForSelector('li[data-al-key], [role="separator"], .alloy-date, .alloy-palette, .alloy-virtual, .alloy-combobox, [data-al-drag]');
   // the scripts have connected: a handle has its description, or (a split page) the page module has loaded
   await page.waitForFunction(() => !!document.querySelector('.al-handle[aria-description]') || !document.querySelector('.al-handle'));
   await page.waitForLoadState('networkidle');
@@ -746,5 +760,121 @@ test('virtual: scrolling a little renders nothing; a row that grows keeps the vi
   await page.waitForTimeout(150);
   const row = page.locator(`.alloy-virtual [role="listitem"][aria-posinset="${before[0]}"]`);
   expect(Math.abs((await row.evaluate((el) => el.getBoundingClientRect().top)) - before[1])).toBeLessThan(1);
+  await check();
+});
+
+const offered = (page: Page, box: string) => page.locator(`${box} [role=option]:visible`).allTextContents();
+
+test('combobox: the server asked once typing pauses, a marked option picked with Enter; Escape and ArrowDown', async () => {
+  const { page, check } = await open('combobox/');
+  const field = page.locator('#short input');
+  await page.click('#short span'); // its <label>
+  await page.keyboard.type('an');
+  await expect.poll(() => offered(page, '#short')).toEqual(['Ann', 'Anna']);
+  expect(asked).toEqual(['an']);
+  expect(await field.getAttribute('role')).toBe('combobox');
+  expect(await field.getAttribute('aria-expanded')).toBe('true');
+  expect(await page.locator(`#${await field.getAttribute('aria-controls')}`).getAttribute('role')).toBe('listbox');
+  expect(await page.locator('#short [role=status]').textContent()).toBe('2 suggestions');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => offered(page, '#short')).toEqual([]);
+  expect(await field.getAttribute('aria-expanded')).toBe('false');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => offered(page, '#short')).toEqual(['Ann', 'Anna']);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => field.inputValue()).toBe('Anna');
+  await expect.poll(() => page.locator('#person').textContent()).toBe('Anna');
+  await expect.poll(() => offered(page, '#short')).toEqual([]);
+  // leaving the field closes the list
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => offered(page, '#short')).toEqual(['Anna']);
+  await page.click('#to');
+  await expect.poll(() => offered(page, '#short')).toEqual([]);
+  await check();
+});
+
+test('combobox: a late answer is dropped, a failed one offers nothing, Tab before the answer keeps the text', async () => {
+  const { page, check } = await open('combobox/');
+  slow = (q) => (q === 'a' ? 500 : q === 'annab' ? 400 : 0);
+  const field = page.locator('#short input');
+  await field.focus();
+  await page.keyboard.type('a');
+  await expect.poll(() => asked.length).toBe(1);
+  await page.keyboard.type('nna');
+  await expect.poll(() => offered(page, '#short')).toEqual(['Anna']);
+  await page.waitForTimeout(600);
+  expect(await offered(page, '#short')).toEqual(['Anna']);
+  await page.keyboard.type('b');
+  await page.keyboard.press('Tab');
+  expect(await field.inputValue()).toBe('annab');
+  expect(await page.evaluate(() => document.activeElement!.id)).toBe('to');
+  await field.fill('boom');
+  await expect.poll(() => asked.at(-1)).toBe('boom');
+  await expect.poll(() => page.locator('#short [role=status]').textContent()).toBe('0 suggestions');
+  expect(await offered(page, '#short')).toEqual([]);
+  await check();
+});
+
+test('combobox: the last of several addresses, contacts before the server\'s, each once', async () => {
+  const { page, check } = await open('combobox/');
+  await page.click('label[for=to]');
+  await page.keyboard.type('z@z.z, a');
+  await page.waitForTimeout(250);
+  expect(asked).toEqual([]); // `min: 2` counts the entry, not the text
+  await page.keyboard.type('l');
+  await expect.poll(() => offered(page, '#to-box')).toEqual(['Alice Ames <alice@x.org>', 'Bob Alder <bob@x.org>', 'alfred@y.org']);
+  // the list's own edge keeps it open
+  const list = (await page.locator('#to-box [role=listbox]').boundingBox())!;
+  await page.mouse.click(list.x + 2, list.y + list.height / 2);
+  expect(await offered(page, '#to-box')).toHaveLength(3);
+  const edited = Number(await page.locator('#edited').textContent());
+  await page.locator('#to-box [role=option]').first().click();
+  await expect.poll(() => page.locator('#to-out').textContent()).toBe('z@z.z, Alice Ames <alice@x.org>, ');
+  expect(Number(await page.locator('#edited').textContent())).toBe(edited + 1); // the page hears the pick as typing
+  expect(await page.evaluate(() => document.activeElement!.id)).toBe('to');
+  await check();
+});
+
+test('combobox: a pick the page applies itself; fields in a loop with rows of its own', async () => {
+  const { page, check } = await open('combobox/');
+  await page.click('#sum');
+  await page.keyboard.type('mon lunch');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.locator('#day').textContent()).toBe('mon|lunch');
+  expect(await page.locator('#sum').inputValue()).toBe('lunch');
+  await page.click('#more');
+  await page.locator('.cn').nth(1).click();
+  await page.keyboard.type('bob');
+  await expect.poll(() => page.locator('.att').nth(1).locator('b:visible').allTextContents()).toEqual(['Bob Alder']);
+  expect(await page.locator('.att').nth(0).locator('[role=option]').count()).toBe(0);
+  await page.keyboard.press('Tab'); // the only option
+  await expect.poll(() => page.locator('#atts').textContent()).toBe('[{"cn":"","email":""},{"cn":"Bob Alder","email":"bob@x.org"}]');
+  await check();
+});
+
+test('combobox: text being composed is looked up when it is done; an open list that nothing changes stays still', async () => {
+  const { page, check } = await open('combobox/');
+  await page.locator('.cn').evaluate((el: HTMLInputElement) => {
+    el.focus();
+    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    el.value = 'ali';
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+  });
+  await page.waitForTimeout(100);
+  expect(await offered(page, '.att')).toEqual([]);
+  await page.locator('.cn').evaluate((el) => el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
+  await expect.poll(() => offered(page, '.att')).toEqual(['Alice Ames']);
+  // `options` is a new function at every render: showing its list must not render for ever
+  const changes = await page.locator('.att').evaluate(async (el) => {
+    let n = 0;
+    const mo = new MutationObserver((l) => (n += l.length));
+    mo.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+    await new Promise((r) => setTimeout(r, 300));
+    return n;
+  });
+  expect(changes).toBe(0);
   await check();
 });

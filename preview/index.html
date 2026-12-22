@@ -13,6 +13,7 @@
        mockups of the designed components, drawn with the temper attributes they would use. -->
   <main class="page" data-tm-layout="stack" data-tm-gap="xl"
         data-sn-state="{
+          assignee: '',
           folders: [
             { id: 'f1', name: 'Follow-up', unread: 3 },
             { id: 'f2', name: 'Receipts', unread: 0 },
@@ -180,6 +181,7 @@
                          { id: 'go-board', label: 'Board', group: 'This page', href: '#h-board' },
                          { id: 'go-split', label: 'Split panes', group: 'This page', href: '#h-split' },
                          { id: 'go-dates', label: 'Date pickers', group: 'This page', keywords: 'range month calendar', href: '#h-range' },
+                         { id: 'go-combobox', label: 'Combobox', group: 'This page', keywords: 'autocomplete suggestions', href: '#h-combobox' },
                          { id: 'go-list', label: 'Long list', group: 'This page', keywords: 'virtual', href: '#h-virtual' },
                          { id: 'hello', label: 'Say hello', group: 'Actions' },
                        ] }"
@@ -188,6 +190,23 @@
                 data-sn-on-click="folders = folders.toReversed()">Shuffle folders</button>
         <span data-tm-caption data-sn-text="picked ? 'picked: ' + picked : ''"></span>
       </div>
+    </section>
+
+    <!-- ── Combobox ── -->
+    <section data-tm-layout="stack" data-tm-gap="md" aria-labelledby="h-combobox">
+      <div data-tm-layout="row" data-tm-gap="sm" data-tm-align="center">
+        <h2 id="h-combobox">Combobox</h2>
+        <span data-tm-badge data-tm-tone="success">Built</span>
+        <code>&lt;alloy-combobox&gt;</code>
+      </div>
+      <p class="lede">A text field with suggestions for what is typed: the page's own (here: made-up people), the
+        server's as you type, or both. Arrows and Enter pick one; any other text is as good.</p>
+      <div data-tm-layout="row" data-tm-gap="md" data-tm-align="center">
+        <alloy-combobox data-sn-model="assignee"
+                        data-sn-with="{ label: 'Assignee', placeholder: 'Type a name', options: peopleLike }"></alloy-combobox>
+        <span data-tm-caption data-sn-text="'value: ' + assignee"></span>
+      </div>
+      <pre class="code">&lt;alloy-combobox data-sn-model="task.assignee" data-sn-with="{ label: 'Assignee', src: '/api/people/names' }"&gt;&lt;/alloy-combobox&gt;</pre>
     </section>
 
     <!-- ── Long list ── -->
