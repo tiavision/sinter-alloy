@@ -13,19 +13,32 @@ export function reorder<T>(list: readonly T[], move: Move): T[] {
   return out;
 }
 
-/** The keys in their new order, for an API that takes the whole order (`{ ids: [...] }`). */
+/**
+ * The keys in their new order, for an API that takes the whole order (`{ order: [...] }`).
+ *
+ * The item is placed by its new neighbours' keys, not by index, so `list` may hold more than the rows shown (all
+ * identities, while the sortable shows one account's): the rest keep their places. A list without the item is
+ * unchanged.
+ */
 export function keysAfter<T>(list: readonly T[], move: Move, keyOf: KeyOf<T>): string[] {
-  return reorder(list, move).map(keyOf);
+  const keys = list.map(keyOf), out = keys.filter((k) => k !== move.key);
+  if (out.length === keys.length) return keys;
+  const after = move.after != null ? out.indexOf(move.after) : -1, before = move.before != null ? out.indexOf(move.before) : -1;
+  // neither neighbour in the list (a list of one, a neighbour gone meanwhile): the index the row was dropped at
+  out.splice(after >= 0 ? after + 1 : before >= 0 ? before : Math.max(0, Math.min(move.to, out.length)), 0, move.key);
+  return out;
 }
 
 /**
  * A value of the list's sort field that puts the moved item at its new place: halfway between its new
  * neighbours' values, one less than the first or one more than the last. With it, the optimistic change is
  * one `merge(item, { [field]: between(…) })` on a resource that has `order="<field>"`: the store sorts the
- * item into place, and the rollback of a failed request is that one layer dropped.
+ * item into place, and the rollback of a failed request is that one layer dropped. `list` is the rows shown (the
+ * sortable's `items`).
  *
  * Neighbours with equal values (a list that was never ordered, every value 0) cannot be split: the value is
- * still placed by the store's tie rule (arrival order), so the server's answer, which renumbers, decides.
+ * still placed by the store's tie rule (arrival order), so the server's renumbered values decide: load them with
+ * `data-sn-then="refresh(…)"`.
  */
 export function between<T>(list: readonly T[], move: Move, field: keyof T & string): number {
   const after = reorder(list, move);
@@ -44,7 +57,7 @@ export function midway(a: unknown, b: unknown): number {
 
 // ── Boards: one list of items, each in a group (its column) ────────────────────────────────────────────────────
 
-/** The keys of the target column after a board move, in order: the `order` a board's save sends. */
+/** The keys of the target column after a board move, in order: the `order` a save sends. */
 export function columnAfter<T>(list: readonly T[], move: BoardMove, keyOf: KeyOf<T>, group: keyof T & string): string[] {
   const rest = list.filter((x) => String(x[group]) === move.toGroup && keyOf(x) !== move.key).map(keyOf);
   rest.splice(Math.max(0, Math.min(move.to, rest.length)), 0, move.key);

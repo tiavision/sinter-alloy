@@ -22,23 +22,27 @@ design, the decisions and the open questions are in [docs/DESIGN.md](docs/DESIGN
 ```html
 <sn-resource name="tasks" src="/api/tasks" key="id" order="rank" type="Task[]"></sn-resource>
 
-<alloy-sortable data-sn-with="{ items: tasks, keyOf: (t) => t.id, nameOf: (t) => t.title, label: 'Tasks',
-                                resource: 'tasks', field: 'rank', save: '/api/tasks/order' }">
+<alloy-sortable data-sn-with="{ items: tasks, keyOf: (t) => t.id, nameOf: (t) => t.title, label: 'Tasks' }"
+                data-sn-put="/api/tasks/order" data-sn-trigger="move"
+                data-sn-body="{ order: alloy.keysAfter(tasks, $event.detail, (t) => t.id) }"
+                data-sn-optimistic="merge(tasks.find((t) => t.id === $event.detail.key), { rank: alloy.between(tasks, $event.detail, 'rank') })"
+                data-sn-catch="emit('toast', $error.message)">
   <span slot="item" data-tm-grow data-sn-text="$slot.item.title"></span>
 </alloy-sortable>
 ```
 
-That is all a page writes, as `paginate` is all a paged list needs. The list renders in the first frame like any
-sinter markup. A drop moves the row at once (an optimistic merge of its `rank` in the page's store: the resource's
-`order` sorts it into place) and saves the new order with one request of a fixed shape:
+The components take the page's data and change nothing themselves. The list renders in the first frame like any sinter
+markup. A drop emits `move`, and an ordinary sinter action on the tag saves it: the row moves at once (one optimistic
+merge of its `rank`: the resource's `order` sorts it into place), then the request goes out:
 
 ```
-PUT /api/tasks/order      { "order": ["c", "a", "b"] }      → any 2xx (an answer holding the list's items is applied by key)
+PUT /api/tasks/order      { "order": ["c", "a", "b"] }
 ```
 
-A refused request drops the change (the row goes back) and shows a note in the component. A second tab follows
-through the server's own events, as for any change. An API of another shape: leave out `resource` and `save`, handle
-the `move` event and send what that API wants (fixtures/manual.html).
+A refused request drops the change (the row goes back) and runs `data-sn-catch`. Moves made before an answer are sent
+one after another. A second tab follows through the server's own events, as for any change. The URL, the body and the
+sort field are the page's, so any API shape works: "put it after X" is `{ id: $event.detail.key, after:
+$event.detail.after }` (fixtures/manual.html).
 
 ## Install
 
@@ -46,19 +50,19 @@ the `move` event and send what that API wants (fixtures/manual.html).
 npm install @tiavision/sinter-alloy
 ```
 
-It needs `@tiaforge-ui/sinter` 0.22 or later and `@tiaforge-ui/temper` 0.5 or later (the `data-tm-*` attributes) in
+It needs `@tiaforge-ui/sinter` 0.23 or later and `@tiaforge-ui/temper` 0.5 or later (the `data-tm-*` attributes) in
 the app. An unreleased commit installs from GitHub as a tarball:
 `npm install https://codeload.github.com/tiavision/sinter-alloy/tar.gz/<commit>`.
 
 ```js
 // vite.config.js
 sinter({ libraries: ['@tiavision/sinter-alloy'] }),
-// one sinter for the app and the library: the components find the page's app through sinter's `instance()`
+// one sinter for the app and the library: `navigate()` in a component finds the page's app
 resolve: { dedupe: ['@tiaforge-ui/sinter', '@tiaforge-ui/temper'] },
 ```
 
 `dedupe` matters when the library is linked from a checkout (`npm link`, `file:`): its own `node_modules` then holds a
-second sinter, and a self-saving sortable or board would find no app and save nothing.
+second sinter, and a link picked in the palette or a range written to the URL would not find the page's app.
 
 ```ts
 // src/sinter.helpers.ts
@@ -83,13 +87,11 @@ With temper's Vite plugin, add the components to its `paths` so the icons they n
 | `keyOf` | a row's key (unique, stable) |
 | `nameOf` | its name, for the handle's label and the announcements (default: the key) |
 | `label` | the list's accessible name |
-| `resource`, `save`, `field` | the round trip: the resource's name, the full URL of `PUT { order }`, the sort field (default `sort_order`). Interim: once sinter passes a resource handle as a prop, `items` alone will do (docs/DESIGN.md, S9) |
 | `disabled` | no handles, nothing moves |
 | `quiet` | handles show on hover and focus only (always on touch screens) |
 | `text` | the words, for another language (`SortableText`, English by default) |
 | slot `item` | a row: sees the page's scope plus `$slot.item`, `$slot.index` |
-| event `move` | `Move`: `{ key, from, to, after, before, via }` (`to` in the list without the item; `after`/`before` the new neighbours' keys); cancelable: preventing it skips the component's own save |
-| event `sort-error` | `{ move, error }` after a refused save; preventing it hides the component's note |
+| event `move` | `Move`: `{ key, from, to, after, before, via }` (`to` in the list without the item; `after`/`before` the new neighbours' keys); the page saves it, as above |
 
 Keyboard: the handle is a button. Space or Enter picks the row up, ArrowUp/ArrowDown/Home/End move it, Space or Enter
 drops it, Escape or leaving the list puts it back. Each step is announced in the component's live region, and the
@@ -97,8 +99,14 @@ handle keeps the focus after the page has moved the row. Pointer: drag a handle;
 shows where it drops, the nearest scrolling box scrolls near its edges, Escape cancels. Only the handle has
 `touch-action: none`, so the list still scrolls on a phone.
 
-Helpers: `alloy.reorder(list, move)`, `alloy.keysAfter(list, move, keyOf)`, `alloy.between(list, move, field)` (the
-sort value that puts the item between its new neighbours), `alloy.moved(list, move, keyOf)`.
+Helpers: `alloy.keysAfter(list, move, keyOf)` (every key in the new order; `list` may hold more than the rows shown,
+the rest keep their places), `alloy.between(items, move, field)` (the sort value that puts the item between its new
+neighbours), `alloy.reorder(list, move)` (a list in state: `data-sn-on-move="names = alloy.reorder(names,
+$event.detail)"`), `alloy.moved(list, move, keyOf)`. Rows whose sort values are all equal (never ordered) cannot be
+split: there the server's renumbered values decide, so load them with `data-sn-then="refresh(tasks)"`.
+
+**From 0.2:** the sortable and the board no longer save themselves. `resource`, `save`, `field`, `sort-error` and
+`text.failed` are gone: write the action on the tag as above, and the note for a refused move in its `data-sn-catch`.
 
 ## `<alloy-board>`
 
@@ -112,32 +120,33 @@ sort value that puts the item between its new neighbours), `alloy.moved(list, mo
 
 <alloy-board data-sn-with="{ lists: [{ id: 'todo', title: 'To do' }, { id: 'done', title: 'Done' }],
                              listKey: (c) => c.id, listName: (c) => c.title, items: cards, keyOf: (c) => c.id,
-                             nameOf: (c) => c.title, group: 'status', label: 'Tasks',
-                             resource: 'cards', field: 'rank', save: '/api/cards/order' }">
+                             nameOf: (c) => c.title, group: 'status', label: 'Tasks' }"
+             data-sn-put="/api/cards/order" data-sn-trigger="move"
+             data-sn-body="{ group: $event.detail.toGroup, order: alloy.columnAfter(cards, $event.detail, (c) => c.id, 'status') }"
+             data-sn-optimistic="merge(cards.find((c) => c.id === $event.detail.key), { status: $event.detail.toGroup, rank: alloy.rankIn(cards, $event.detail, (c) => c.id, 'status', 'rank') })">
   <span slot="item" data-tm-grow data-sn-text="$slot.item.title"></span>
 </alloy-board>
 ```
 
-One list of cards; each card's `group` field (`status`) names its column, `field` (`rank`) orders a column. A drop
-moves the card at once (an optimistic merge of its group and rank) and saves the column it landed in:
+One list of cards; each card's `group` field (`status`) names its column, and the list's order is the order in a
+column. A drop emits `move` (a `BoardMove`: `fromGroup`, `toGroup` besides the sortable's fields). The action above
+moves the card at once (one merge of its group and rank) and saves the column it landed in:
 
 ```
-PUT /api/cards/order      { "group": "done", "order": ["b", "a"] }      → any 2xx (an answer holding cards is applied by key)
+PUT /api/cards/order      { "group": "done", "order": ["b", "a"] }
 ```
 
-The server sets the card's group and renumbers that column. A refused save puts the card back with a note. Without
-`resource` and `save`, a drop emits `move` (a `BoardMove`: `fromGroup`, `toGroup` besides the sortable's fields) and
-the page applies it; for cards kept in state, `alloy.regroup(cards, $event.detail, (c) => c.id, 'status')`.
+The server sets the card's group and renumbers that column; a refused request puts the card back. For cards kept in
+state: `data-sn-on-move="cards = alloy.regroup(cards, $event.detail, (c) => c.id, 'status')"`.
 
 | | |
 | --- | --- |
 | `lists`, `listKey`, `listName` | the columns in order, a column's key (the value of the cards' `group`), its name |
-| `items`, `keyOf`, `nameOf`, `group`, `field` | the cards, their key and name, the field naming their column, the sort field |
+| `items`, `keyOf`, `nameOf`, `group` | the cards, their key and name, the field naming their column |
 | `label`, `disabled`, `text` | the board's accessible name; no handles; the words (`BoardText`) |
-| `resource`, `save` | the round trip above (interim, as the sortable's) |
 | slot `item` | a card: `$slot.item`, `$slot.index`, `$slot.list` |
 | slot `list` | a column's header: `$slot.list`, `$slot.count` (default: its name and a count badge) |
-| events | `move` (`BoardMove`, cancelable), `sort-error` (`{ move, error }`) |
+| event `move` | `BoardMove`; the page saves it, as above |
 
 Keyboard: Space or Enter on a card's handle picks it up, ArrowUp/ArrowDown/Home/End move it in its column,
 ArrowLeft/ArrowRight to the neighbouring column, Space or Enter drops, Escape puts it back; each step is announced
@@ -365,7 +374,6 @@ sinter/
   components/alloy-virtual.html/.ts, virtual.ts (the window)
   board.ts                         the board's state machine, pure
   sortable.ts                      the state machine, pure
-  save.ts                          the round trip's body and answer, pure
   order.ts                         the helpers, pure
   sinter.helpers.ts, sinter.types.ts, index.ts
 fixtures/                          pages for `sinter check` and the browser tests

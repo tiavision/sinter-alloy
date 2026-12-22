@@ -9,7 +9,7 @@
 </head>
 <body>
   <!-- The library's preview: alloy-sortable and alloy-board running over this page's state (no server: each move is
-       applied with alloy.reorder / alloy.regroup, and the request a self-saving use would send is shown under it), and
+       applied with alloy.reorder / alloy.regroup, and the request a page's action would send is shown under it), and
        mockups of the designed components, drawn with the temper attributes they would use. -->
   <main class="page" data-tm-layout="stack" data-tm-gap="xl"
         data-sn-state="{
@@ -28,7 +28,7 @@
             { id: 'c2', title: 'Split panes: keyboard model', status: 'todo', tag: 'design' },
             { id: 'c3', title: 'Board: touch drag', status: 'doing', tag: 'alloy' },
             { id: 'c4', title: 'German texts', status: 'doing', tag: 'i18n' },
-            { id: 'c5', title: 'Sortable: self-saving mode', status: 'done', tag: 'alloy' },
+            { id: 'c5', title: 'Sortable: saved by an action', status: 'done', tag: 'alloy' },
             { id: 'c6', title: 'Chromium tests', status: 'done', tag: 'tests' },
           ],
           lastCard: /** @type {BoardMove|null} */ (null),
@@ -57,7 +57,7 @@
         <span data-tm-badge data-tm-tone="success">Built</span>
         <code>&lt;alloy-sortable&gt;</code>
       </div>
-      <p class="lede">Reorder with a mouse, touch or the keyboard. The row moves at once; a self-saving use then sends the
+      <p class="lede">Reorder with a mouse, touch or the keyboard. The row moves at once; the page's action then sends the
         whole order in one request, and a refused one puts the row back.</p>
       <div data-tm-layout="grid" data-tm-gap="lg" data-tm-align="start" style="--tm-min: 18rem">
         <article class="demo" data-tm-layout="stack" data-tm-gap="sm">
@@ -72,7 +72,7 @@
           </alloy-sortable>
         </article>
         <div class="demo" data-tm-layout="stack" data-tm-gap="sm">
-          <span data-tm-caption>What a self-saving use sends</span>
+          <span data-tm-caption>What the page's action sends</span>
           <pre class="code" data-sn-text="lastFolder ? 'PUT /api/email/folders/order\n' + JSON.stringify({ order: folders.map((f) => f.id) }, null, 1) : 'Move a folder to see the request.'"></pre>
           <span data-tm-caption>The move event</span>
           <pre class="code" data-sn-text="lastFolder ? JSON.stringify(lastFolder, null, 1) : '—'"></pre>
@@ -88,7 +88,7 @@
         <code>&lt;alloy-board&gt;</code>
       </div>
       <p class="lede">Cards move within a column and between columns; Left and Right move a picked-up card to the
-        neighbouring column. A self-saving use sends the target column's order with the card's new group.</p>
+        neighbouring column. The page's action sends the target column's order with the card's new group.</p>
       <alloy-board data-sn-with="{ lists: [{ id: 'todo', title: 'To do' }, { id: 'doing', title: 'Doing' }, { id: 'done', title: 'Done' }],
                                    listKey: (c) => c.id, listName: (c) => c.title, items: cards, keyOf: (c) => c.id,
                                    nameOf: (c) => c.title, group: 'status', label: 'Release plan' }"

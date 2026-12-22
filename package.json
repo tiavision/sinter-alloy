@@ -42,7 +42,7 @@
     "screenshots": "npm run preview:build && node scripts/screenshots.mjs"
   },
   "peerDependencies": {
-    "@tiaforge-ui/sinter": ">=0.22.0 <1",
+    "@tiaforge-ui/sinter": ">=0.23.0 <1",
     "@tiaforge-ui/temper": ">=0.5.0 <1"
   },
   "engines": {

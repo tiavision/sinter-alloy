@@ -1,7 +1,7 @@
 // The fixture pages built as an app (sinter with the library, temper with its icons) and used in Chromium under a
 // strict CSP (`script-src 'self'`, `style-src 'self'`, Trusted Types; below), against a small API: a mouse drag and a
-// keyboard move save the order themselves (PUT /api/tasks/order), a refused order goes back with the note, a touch
-// drag from the handle works, and a page that applies the move itself sends its own request. Any CSP violation,
+// keyboard move trigger the page's action (PUT /api/tasks/order), a refused order goes back and the page says so, a
+// touch drag from the handle works, and an API of another shape gets its own body. Any CSP violation,
 // console error or page error fails the test.
 import { createServer, type Server } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -193,7 +193,7 @@ async function settled(p: Page, want: string[]) {
   await expect.poll(() => order(p), { timeout: 3000 }).toEqual(want);
 }
 
-test('a mouse drag saves the order itself: the row moves at once, the server gets the whole order', async () => {
+test('a mouse drag triggers the page\'s action: the row moves at once, the server gets the whole order', async () => {
   const { page, check } = await open('');
   const from = (await handle(page, 'Gamma').boundingBox())!;
   const to = (await page.locator('li[data-al-key="a"]').boundingBox())!;
@@ -212,7 +212,7 @@ test('a mouse drag saves the order itself: the row moves at once, the server get
   await check();
 });
 
-test('a keyboard move saves too; a refused one goes back with the note', async () => {
+test('a keyboard move saves too; a refused one goes back and the page says so', async () => {
   const { page, check } = await open('');
   await handle(page, 'Alpha').focus();
   await page.keyboard.press('Space');
@@ -226,7 +226,7 @@ test('a keyboard move saves too; a refused one goes back with the note', async (
   await page.keyboard.press('Home');
   await page.keyboard.press('Space');
   await settled(page, ['b', 'c', 'a']);
-  await expect.poll(() => page.locator('.alloy-sortable [role="alert"]').textContent()).toBe('The new order could not be saved.');
+  await expect.poll(() => page.locator('main > [role="alert"]').textContent()).toBe('The new order could not be saved.');
   expect(writes.map((w) => w[2])).toEqual([{ order: ['b', 'c', 'a'] }, { order: ['a', 'b', 'c'] }]);
   await check();
 });
@@ -241,7 +241,7 @@ test('a touch drag from the handle moves a row on a phone', async () => {
   await check();
 });
 
-test('a page that applies the move itself sends its own request (another API shape)', async () => {
+test('another API shape: the same action with another body', async () => {
   const { page, check } = await open('manual/');
   await handle(page, 'Beta').focus();
   await page.keyboard.press('Space');

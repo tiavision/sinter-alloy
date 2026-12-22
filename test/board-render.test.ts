@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The board fixtures rendered with the real script: a keyboard move across columns moves the card at once and saves
-// the target column; the answer's values are applied; a refused save rolls back with the note; cards in state move by
+// the target column (the page's action); a refused save rolls back and the page says so; cards in state move by
 // the page's own handler. The pointer is the browser test's.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -31,13 +31,16 @@ function held(res: RouteResponse) {
   return { route: (async (call: never, req: never) => { await gate; return typeof res === 'function' ? res(call, req) : res; }) as RouteResponse, release };
 }
 /** the server: sets the card's group and renumbers the column it was sent */
+let cards = CARDS;
 const server: RouteResponse = (call) => {
   const { group, order } = call.body as { group: string; order: string[] };
-  return { cards: order.map((id, rank) => ({ ...CARDS.find((c) => c.id === id)!, status: group, rank })) };
+  cards = [...cards.filter((c) => !order.includes(c.id)), ...order.map((id, rank) => ({ ...cards.find((c) => c.id === id)!, status: group, rank }))];
+  return { status: 204 };
 };
 
 async function mount(save: RouteResponse) {
-  const requests = mockRequests({ 'GET /api/cards': CARDS, 'PUT /api/cards/order': save });
+  cards = CARDS;
+  const requests = mockRequests({ 'GET /api/cards': () => cards, 'PUT /api/cards/order': save });
   const r = await render(read('fixtures/board.html'), { components, scripts, requests, helpers: { alloy }, strict: true });
   await r.settle();
   const handle = (k: string) => r.root.querySelector<HTMLElement>(`li[data-al-key="${k}"] > .al-handle`)!;
@@ -76,7 +79,7 @@ test('keyboard across columns: announced with the column, the card moves at once
   expect(board(root)).toEqual({ todo: ['a'], doing: ['b', 'c'], done: [] });
 });
 
-test('to an empty column, and a refused save puts the card back with the note', async () => {
+test('to an empty column, and a refused save puts the card back, and the page says so', async () => {
   const res = held({ status: 500, body: 'no' });
   const { root, handle, flush, settle } = await mount(res.route);
   press(handle('a'));
@@ -88,7 +91,7 @@ test('to an empty column, and a refused save puts the card back with the note', 
   res.release();
   await settle();
   expect(board(root)).toEqual({ todo: ['a', 'b'], doing: ['c'], done: [] });
-  expect(root.querySelector('.alloy-board [role="alert"]')!.textContent).toBe('The move could not be saved.');
+  expect(root.querySelector('main > [role="alert"]')!.textContent).toBe('The move could not be saved.');
 });
 
 test('cards in state: the page applies the move itself; its own column headers', async () => {

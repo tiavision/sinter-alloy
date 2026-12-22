@@ -70,32 +70,12 @@ test('the pointer picks the place by the rows\' middles; the line shows it, not 
   expect(lineAt({ ...d, at: 4 }, 2, 4)).toBeNull();
 });
 
-import { saveOrder, saved } from '../sinter/save.js';
-
-test('saveOrder: every key in its new order, and the moved item\'s new sort value', () => {
-  expect(saveOrder(rows, mv(0, 2), (r) => r.id, 'rank')).toEqual({ keys: ['b', 'c', 'a', 'd'], value: 2.5 });
-  expect(saveOrder(rows.slice(1), mv(0, 2), (r) => r.id, 'rank')).toBeNull(); // the item is gone
+test('keysAfter: a move in a part of the list (one group shown) places the item by its neighbours\' keys', () => {
+  const list = ['a1', 'b1', 'a2', 'b2', 'a3'], self = (k: string) => k;
+  // shown: a1, a2, a3; a3 moved to the top (before a1), then a1 between a2 and a3
+  expect(keysAfter(list, { key: 'a3', from: 2, to: 0, after: null, before: 'a1', via: 'keyboard' }, self)).toEqual(['a3', 'a1', 'b1', 'a2', 'b2']);
+  expect(keysAfter(list, { key: 'a1', from: 0, to: 1, after: 'a2', before: 'a3', via: 'pointer' }, self)).toEqual(['b1', 'a2', 'a1', 'b2', 'a3']);
+  // the item is gone: nothing to move; both neighbours are: by index
+  expect(keysAfter(list, { key: 'zz', from: 0, to: 1, after: 'a2', before: 'a3', via: 'pointer' }, self)).toEqual(list);
+  expect(keysAfter(['x', 'y', 'z'], { key: 'x', from: 0, to: 1, after: 'gone', before: null, via: 'pointer' }, self)).toEqual(['y', 'x', 'z']);
 });
-
-test('saved: the sort values of an answer that is the list, or holds it; nothing from other answers', () => {
-  const keyOf = (x: object) => (x as { id: string }).id;
-  expect(saved([{ id: 'a', rank: 1 }, { id: 'b', rank: 0 }], keyOf, 'rank')).toEqual([['a', 1], ['b', 0]]);
-  expect(saved({ tasks: [{ id: 'a', rank: 2 }, { id: 'b' }] }, keyOf, 'rank')).toEqual([['a', 2]]);
-  expect(saved(null, keyOf, 'rank')).toEqual([]);
-  expect(saved('ok', keyOf, 'rank')).toEqual([]);
-  expect(saved({ count: 3 }, keyOf, 'rank')).toEqual([]);
-});
-
-test('saveOrder: a move in a part of the list (one group shown) places the item by its neighbours\' keys', () => {
-  const list = [
-    { id: 'a1', g: 'a', rank: 0 }, { id: 'b1', g: 'b', rank: 1 }, { id: 'a2', g: 'a', rank: 2 },
-    { id: 'b2', g: 'b', rank: 3 }, { id: 'a3', g: 'a', rank: 4 },
-  ];
-  // shown: a1, a2, a3; a3 moved to the top (before a1)
-  const move = { key: 'a3', from: 2, to: 0, after: null, before: 'a1', via: 'keyboard' as const };
-  expect(saveOrder(list, move, (r) => r.id, 'rank')).toEqual({ keys: ['a3', 'a1', 'b1', 'a2', 'b2'], value: -1 });
-  // a1 moved between a2 and a3
-  const down = { key: 'a1', from: 0, to: 1, after: 'a2', before: 'a3', via: 'pointer' as const };
-  expect(saveOrder(list, down, (r) => r.id, 'rank')).toEqual({ keys: ['b1', 'a2', 'a1', 'b2', 'a3'], value: 2.5 });
-});
-

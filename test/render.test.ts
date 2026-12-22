@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The fixture page rendered with sinter's testing module and the component's real script: a keyboard move emits
 // `move`, the page's optimistic merge puts the row in its new place before the server answers, the request carries
-// the new order, and a refused request puts the row back. jsdom lays nothing out, so the pointer is the browser
+// the new order, and a refused request puts the row back and tells the page. jsdom lays nothing out, so the pointer is the browser
 // test's (test/browser.test.ts).
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -30,17 +30,26 @@ function press(el: HTMLElement) {
 }
 
 /** a response held until `release()`: what the page shows while the request runs */
-function held(res: { status: number; body?: unknown }) {
+function held(res: RouteResponse) {
   let release!: () => void;
   const gate = new Promise<void>((r) => (release = r));
-  return { route: async () => { await gate; return res; }, release };
+  return { route: (async (call: never, req: never) => { await gate; return typeof res === 'function' ? res(call, req) : res; }) as RouteResponse, release };
 }
+
+/** the server's list, read again after a save */
+let tasks = TASKS;
+/** the server: renumbers the order it was sent */
+const saves: RouteResponse = (call) => {
+  tasks = (call.body as { order: string[] }).order.map((id, rank) => ({ ...TASKS.find((t) => t.id === id)!, rank }));
+  return { status: 204 };
+};
 
 /** a script's state write renders on the next task; `settle()` would also wait for a held request */
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 async function mount(order: RouteResponse, html = page) {
-  const requests = mockRequests({ 'GET /api/tasks': TASKS, 'PUT /api/tasks/order': order, 'POST /api/tasks/move': order });
+  tasks = TASKS;
+  const requests = mockRequests({ 'GET /api/tasks': () => tasks, 'PUT /api/tasks/order': order, 'POST /api/tasks/move': order });
   const r = await render(html, { components, scripts, requests, helpers: { alloy }, storage: memoryStorage(), strict: true });
   await r.settle();
   const handle = (k: string) => r.root.querySelector<HTMLElement>(`li[data-al-key="${k}"] > .al-handle`)!;
@@ -56,7 +65,7 @@ test('the list renders with a handle per row, labelled and described', async () 
 });
 
 test('keyboard: pick up, move down twice, drop: the row moves at once and the new order is sent', async () => {
-  const res = held({ status: 204 });
+  const res = held(saves);
   const { root, handle, flush, settle, requests } = await mount(res.route);
   const status = () => root.querySelector('[role="status"]')!.textContent;
   handle('a').focus();
@@ -83,7 +92,7 @@ test('keyboard: pick up, move down twice, drop: the row moves at once and the ne
   expect(root.querySelector('[data-al-lifted]')).toBeNull();
 });
 
-test('a refused request puts the row back', async () => {
+test('a refused request puts the row back, and the page says so', async () => {
   const res = held({ status: 500, body: 'no' });
   const { root, handle, flush, settle } = await mount(res.route);
   press(handle('c'));
@@ -95,13 +104,11 @@ test('a refused request puts the row back', async () => {
   res.release();
   await settle();
   expect(shown(root)).toEqual(['a', 'b', 'c']);
-  expect(root.querySelector('.alloy-sortable [role="alert"]')!.textContent).toBe('The new order could not be saved.');
+  expect(root.querySelector('main > [role="alert"]')!.textContent).toBe('The new order could not be saved.');
 });
 
-test('the server\'s answer (renumbered) replaces the fraction the optimistic change wrote', async () => {
-  // the server renumbers the order it was sent and answers the list
-  const answer: RouteResponse = (call) => ({ tasks: (call.body as { order: string[] }).order.map((id, rank) => ({ ...TASKS.find((t) => t.id === id)!, rank })) });
-  const { root, handle, settle } = await mount(answer);
+test('the server\'s renumbered values, loaded again, replace the fraction the optimistic change wrote', async () => {
+  const { root, handle, settle } = await mount(saves);
   const ranks = () => [...root.querySelectorAll('li[data-al-key]')].map((li) => li.getAttribute('data-al-key'));
   press(handle('b'));
   await settle();
@@ -119,7 +126,7 @@ test('the server\'s answer (renumbered) replaces the fraction the optimistic cha
 });
 
 test('moves made before an answer are sent one after another, each with the order it made', async () => {
-  const res = held({ status: 204 });
+  const res = held(saves);
   const { root, handle, flush, settle, requests } = await mount(res.route);
   press(handle('a')); await tick(); flush();
   key(handle('a'), 'End'); press(handle('a')); await tick(); flush();
@@ -133,7 +140,7 @@ test('moves made before an answer are sent one after another, each with the orde
   expect(requests.calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ order: ['b', 'c', 'a'] }, { order: ['c', 'a', 'b'] }]);
 });
 
-test('without resource and save the page applies the move: another API shape', async () => {
+test('another API shape: the same action with another body', async () => {
   const { root, handle, settle, requests } = await mount({ status: 204 }, manual);
   press(handle('c'));
   await settle();
