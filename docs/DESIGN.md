@@ -469,10 +469,16 @@ Markup and props are in the README. Why they are as they are:
 - **The page sends**, with an action triggered by `add` (rule 3), one request per file: a file's failure is its own, and
   sinter's queue gives the order. The page keeps the list because the results are its action's; the helpers keep each
   attribute to one call.
-- **Progress** is the count of files. An amount per file needs sinter (S16). Not done here: a request of the component's
-  or a helper's own with `XMLHttpRequest`, which knows the amount. It would go around the request layer (tokens, 401,
-  allowed origins, write-through), a second way to send beside the action. `Upload.progress` is there for the day the
-  page can know it.
+- **Progress** is the count of files, and the amount of the one being sent where the app adds `uploadProgress()` to its
+  config (progress.ts): the last request middleware, which makes the last step of an upload with `XMLHttpRequest`, since
+  `fetch` does not tell the amount. The action still sends, and what is around the middleware stays sinter's (tokens, 401,
+  allowed origins, write-through). It was an event of sinter's for a day (S16); it is here because only this
+  component needs it.
+- **Which file a request carries:** a middleware gets the encoded body, not the element. The file's name is looked for in the
+  body's first 64 KB and its size compared, among the files the components on the page are sending. A request that carries
+  none of them goes on untouched; fields of more than 64 KB before the file leave the bar without an amount.
+- **Opt-in**, since a middleware from a package turns off sinter's early requests for the whole app (S22). Measured with
+  100 ms per answer: a page's first request leaves at 230 ms instead of 110.
 - **Which file was answered:** the first without a result, from the queue's order. `$event.detail` in `then` would say
   it directly (S20).
 - The file input has `form=""`: a file input among a form's fields makes sinter send the form as multipart.
@@ -499,12 +505,13 @@ Markup and props are in the README. Why they are as they are:
 | S13 | **Unique ids for a component's own elements** (an id the build derives per use, for `aria-controls`, `popovertarget`, `aria-activedescendant`) | An `id` bound from data is SN503 (DOM clobbering) and a literal one breaks with two uses: the pickers open their popovers from the script (`showPopover({ source })`) instead of `popovertarget`, and the palette can only be used once per page (its list's literal id). | pickers, palette |
 | S14 | **Refs inside a `<dialog>`**, or a documented way for a script to reach a deferred dialog's contents | A dialog's contents render when it opens, and its refs (the dialog itself included) are not set: the palette finds its dialog and field by query. | palette |
 | S15 | **`$locale` in an app without languages** (the base language, or the page's `lang`) | It is empty there; the pickers fall back to the `lang` attribute. | pickers |
-| S16 | **The amount of a request that is sent**, for an action whose body has a file: e.g. a `progress` event on the action's element (`{ loaded, total }`), so a page writes `data-sn-on-progress="…"` | `fetch` does not tell it, and only the request layer can send another way without losing tokens, 401 handling and origins. The upload's bar shows no amount without it. | upload |
-| S17 | **No 30 s limit on an upload** that is still moving (or a limit per action) | The request layer aborts every request after 30 s, the time to send its body included: 10 MB needs about 2.7 Mbit/s. | upload |
+| S16 | (no longer needed: `uploadProgress()`, a request middleware here) **The amount of a request that is sent** | `fetch` does not tell it. | upload |
+| S17 | (done on sinter's main, after 0.25) **No 30 s limit on an upload** that is still moving (or a limit per action) | The request layer aborts every request after 30 s, the time to send its body included: 10 MB needs about 2.7 Mbit/s. | upload |
 | S18 | **Cancelling an action's request**, running or queued | A file on its way, or waiting behind others, cannot be taken back. | upload |
 | S19 | **A handler on a component's tag for an event the component declares hears only the component's own**, as `data-sn-model` does | A native `change` of a field inside, or the same event of a component in its slot, runs the page's `data-sn-on-change` too, with no `detail`. | multi-select, tabs |
-| S20 | **`$event` in `then` and `catch`** (a bug: documented, and `sinter check` takes it, but it is `null` at runtime in 0.25) | The page cannot tell which event's request was answered. | upload |
+| S20 | (done on sinter's main, after 0.25) **`$event` in `then` and `catch`** (a bug: documented, and `sinter check` takes it, but it is `null` at runtime in 0.25) | The page cannot tell which event's request was answered. | upload |
 | S21 | **The mark stays after a pick** in a list with `aria-multiselectable` | In a text field sinter clears it, so picking neighbours with the keys starts from the top each time. | multi-select |
+| S22 | **Early requests kept with a middleware that passes every GET on** (`(req, next) => req.method === 'GET' ? next(req) : …`), from a package too | Early requests are GETs only, but any middleware sinter cannot read to call `next(req)` first turns them off for the app: `uploadProgress()` costs every page about a round trip. | upload |
 
 Already sufficient: slots that pass data (`Slot<T>`), component scripts with refs and state, `data-sn-model` on
 components (split, pickers), `data-sn-options` (palette), resource `order` re-sorting merged items (the whole

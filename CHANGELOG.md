@@ -6,8 +6,10 @@
 
 - `<alloy-multiselect>`: several options of a list, as chips in the field.
 - `<alloy-tabs>`: tabs and their panels; the selected one kept by the component, the page's state or the URL.
-- `<alloy-upload>`: files chosen or dropped, sent one after another by the page's action, each with its state. The bar of
-  the file being sent shows no amount yet: sinter does not tell how much of a request is sent.
+- `<alloy-upload>`: files chosen or dropped, sent one after another by the page's action, each with its state.
+- `uploadProgress()`, a request middleware for the app's sinter config: the bar of the file being sent shows how much of it
+  is sent, and an upload fails only after 30 seconds without movement. It turns off sinter's early requests for APIs
+  without a `token` ([README](README.md#alloy-upload)).
 - Helpers `alloy.queued`, `alloy.sent` and `alloy.formData` for it.
 
 ## 0.3.0

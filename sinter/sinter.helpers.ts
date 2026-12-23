@@ -3,3 +3,4 @@
 // Pure and light: they fold at build time where their inputs are constants, and render early.
 export { reorder, keysAfter, between, moved, columnAfter, rankIn, regroup } from './order.js';
 export { formData, queued, sent } from './upload.js';
+export { uploadProgress } from './progress.js';

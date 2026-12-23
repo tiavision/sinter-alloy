@@ -16,7 +16,8 @@
 
   - items: the files and their states, kept by the page (Upload): `alloy.queued(list, item)` adds one to send,
     `alloy.sent(list, error?)` settles the one being sent.
-    `progress` (0 to 1) fills a file's bar where the page knows it; otherwise the bar only shows that it is being sent.
+    The bar of the file being sent fills where the app's sinter config has `uploadProgress()` (../progress.ts), or by a
+    `progress` (0 to 1) the page puts on the file; otherwise it only shows that the file is being sent.
   - label: the group's accessible name. accept, multiple: as on <input type="file">; accept holds for a drop too.
     maxSize: in bytes. A file that is refused is named in an alert and not emitted. disabled.
   - add: a file to send. remove: a file whose row's Remove was pressed (sent or failed; one on its way has no button).
@@ -25,7 +26,7 @@
   Inside a <form> its file input is not one of the form's fields: the form still sends JSON.
 -->
 <template data-sn-props="{ items: readonly Upload[]; label: string; accept?: string; multiple?: boolean; maxSize?: number; disabled?: boolean; text?: Partial<UploadText> }" data-sn-emits="{ add: Upload; remove: Upload }">
-  <div class="alloy-upload" role="group" data-tm-layout="stack" data-tm-gap="sm" data-sn-state="{ over: false, refused: /** @type {string[]} */ ([]) }"
+  <div class="alloy-upload" role="group" data-tm-layout="stack" data-tm-gap="sm" data-sn-state="{ over: false, refused: /** @type {string[]} */ ([]), going: /** @type {{ key: string; part: number | null } | null} */ (null) }"
        data-sn-let="{ sent: items.filter((u) => u.done).length, current: items.find((u) => !u.done && !u.error)?.key }" data-sn-attr="{ 'aria-label': label }">
     <div class="al-zone" data-sn-ref="zone" data-tm-layout="row" data-tm-gap="sm" data-tm-align="center" data-sn-attr="{ 'data-tm-drop': over ? 'inside' : null }">
       <button type="button" data-tm-variant="outline" data-tm-icon="upload" data-sn-ref="choose" data-sn-attr="{ disabled }" data-sn-text="text?.choose ?? (multiple ? 'Choose files' : 'Choose a file')"></button>
@@ -43,7 +44,7 @@
           <template data-sn-else>
             <template data-sn-if="u.error"><span class="al-state" data-tm-tone="danger" data-sn-text="u.error"></span></template>
             <template data-sn-else>
-              <template data-sn-if="u.key === current"><progress class="al-state" max="1" data-sn-attr="{ value: u.progress ?? null, 'aria-label': (text?.sending ?? 'Uploading') + ' ' + u.name }"></progress></template>
+              <template data-sn-if="u.key === current"><progress class="al-state" max="1" data-sn-attr="{ value: u.progress ?? (going?.key === u.key ? going.part : null), 'aria-label': (text?.sending ?? 'Uploading') + ' ' + u.name }"></progress></template>
               <template data-sn-else><span class="al-state" data-tm-muted data-sn-text="text?.waiting ?? 'Waiting'"></span></template>
             </template>
           </template>

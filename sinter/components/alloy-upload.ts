@@ -2,6 +2,7 @@
 // The page's action sends them; the rows are markup over `items`.
 import { bytes } from '@tiaforge-ui/sinter';
 import { AlloyUploadComponent } from './alloy-upload.html';
+import { show } from '../progress.js';
 import { accepts } from '../upload.js';
 
 let ids = 0;
@@ -10,8 +11,14 @@ const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
 export class AlloyUpload extends AlloyUploadComponent {
   #stop = new AbortController();
+  #hide = () => {};
 
   connected() {
+    // how much of a file is sent, where the app's config has `uploadProgress()`
+    this.#hide = show({
+      waiting: () => this.props.items.filter((u) => !u.done && !u.error),
+      sent: (key, part) => { this.state.going = { key, part }; },
+    });
     const signal = this.#stop.signal, { input, choose, zone } = this.refs;
     choose.addEventListener('click', () => input.click(), { signal });
     input.addEventListener('change', () => {
@@ -38,6 +45,7 @@ export class AlloyUpload extends AlloyUploadComponent {
   }
 
   disconnected() {
+    this.#hide();
     this.#stop.abort();
   }
 

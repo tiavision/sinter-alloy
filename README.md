@@ -440,10 +440,27 @@ Helpers: `alloy.queued(list, item)` adds a file to send, `alloy.sent(list)` and 
 being sent, `alloy.formData(fields)` makes the body. "The one being sent" is the first file without a result, so leave
 the action's `data-sn-concurrency` as it is and a file on its way in the list.
 
-**What sinter 0.25 does not give yet:** how much of a request has been sent. The bar of the file being sent therefore
-only moves; it fills when the page puts a `progress` (0 to 1) on the file. sinter also ends every request after 30
-seconds, an upload too, so a large file on a slow connection fails with "request timed out", and a file on its way cannot
-be cancelled ([docs/DESIGN.md](docs/DESIGN.md), S16 to S18).
+**How much of a file is sent.** Without more, the bar of the file being sent only moves. It fills once the app adds
+alloy's request middleware to its sinter config, last in the list:
+
+```ts
+// src/sinter.config.ts
+import { configure } from '@tiaforge-ui/sinter';
+import { uploadProgress } from '@tiavision/sinter-alloy';
+
+configure({ request: [uploadProgress()] });
+```
+
+The page stays as it is. Such an upload also fails only after 30 seconds without movement; without the middleware sinter
+0.25 ends every request after 30 seconds, so a large file on a slow connection fails with "request timed out".
+
+It has a cost: sinter sends the first requests of a page early only when it can read that no middleware changes them, and
+it cannot read one from a package. With `uploadProgress()` they wait for the page's script, about one round trip later,
+on every page of the app; not those of an API with a `token`, and nothing changes where the config already has `header()`
+or a middleware that changes requests. To another origin, the browser asks the server first (a CORS preflight).
+
+A page that knows the amount itself puts a `progress` (0 to 1) on the file. A file on its way cannot be cancelled
+([docs/DESIGN.md](docs/DESIGN.md), S18).
 
 Inside a `<form>` the component's file input is not one of the form's fields: the form still sends JSON.
 
@@ -484,7 +501,8 @@ sinter/
   components/alloy-combobox.html/.ts
   components/alloy-multiselect.html/.ts, multiselect.ts (the options for a text)
   components/alloy-tabs.html/.ts, tabs.ts (the keys)
-  components/alloy-upload.html/.ts, upload.ts (the list of files, the body, `accept`)
+  components/alloy-upload.html/.ts, upload.ts (the list of files, the body, `accept`),
+                                   progress.ts (`uploadProgress()`: how much of a file is sent)
   components/alloy-virtual.html/.ts, virtual.ts (the window)
   board.ts                         the board's state machine, pure
   sortable.ts                      the state machine, pure
