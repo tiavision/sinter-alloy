@@ -39,6 +39,8 @@ export function carried<T extends { name: string; size: number }>(files: readonl
  */
 export function uploadProgress(): Middleware {
   return async (req, next) => {
+    // first, in these words: sinter's build reads it, and keeps the requests it sends early (all GETs)
+    if (req.method === 'GET') return next(req);
     // (XMLHttpRequest cannot leave the credentials out)
     if (!shown.size || req.credentials === 'omit' || !req.headers.get('Content-Type')?.startsWith('multipart/form-data')) return next(req);
     const body = await req.blob();

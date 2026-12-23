@@ -454,7 +454,7 @@ configure({ request: [uploadProgress()] });
 The page stays as it is. Such an upload also fails only after 30 seconds without movement; without the middleware sinter
 0.25 ends every request after 30 seconds, so a large file on a slow connection fails with "request timed out".
 
-It has a cost: sinter sends the first requests of a page early only when it can read that no middleware changes them, and
+With sinter 0.25 it has a cost: that version sends the first requests of a page early only when it can read that no middleware changes them, and
 it cannot read one from a package. With `uploadProgress()` they wait for the page's script, about one round trip later,
 on every page of the app; not those of an API with a `token`, and nothing changes where the config already has `header()`
 or a middleware that changes requests. To another origin, the browser asks the server first (a CORS preflight).

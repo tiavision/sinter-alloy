@@ -477,7 +477,7 @@ Markup and props are in the README. Why they are as they are:
 - **Which file a request carries:** a middleware gets the encoded body, not the element. The file's name is looked for in the
   body's first 64 KB and its size compared, among the files the components on the page are sending. A request that carries
   none of them goes on untouched; fields of more than 64 KB before the file leave the bar without an amount.
-- **Opt-in**, since a middleware from a package turns off sinter's early requests for the whole app (S22). Measured with
+- **Opt-in**, since a middleware from a package turns off the early requests of sinter 0.25 for the whole app (S22). Measured with
   100 ms per answer: a page's first request leaves at 230 ms instead of 110.
 - **Which file was answered:** the first without a result, from the queue's order. `$event.detail` in `then` would say
   it directly (S20).
@@ -511,7 +511,7 @@ Markup and props are in the README. Why they are as they are:
 | S19 | **A handler on a component's tag for an event the component declares hears only the component's own**, as `data-sn-model` does | A native `change` of a field inside, or the same event of a component in its slot, runs the page's `data-sn-on-change` too, with no `detail`. | multi-select, tabs |
 | S20 | (done on sinter's main, after 0.25) **`$event` in `then` and `catch`** (a bug: documented, and `sinter check` takes it, but it is `null` at runtime in 0.25) | The page cannot tell which event's request was answered. | upload |
 | S21 | **The mark stays after a pick** in a list with `aria-multiselectable` | In a text field sinter clears it, so picking neighbours with the keys starts from the top each time. | multi-select |
-| S22 | **Early requests kept with a middleware that passes every GET on** (`(req, next) => req.method === 'GET' ? next(req) : …`), from a package too | Early requests are GETs only, but any middleware sinter cannot read to call `next(req)` first turns them off for the app: `uploadProgress()` costs every page about a round trip. | upload |
+| S22 | (tiaforge/sinter#205) **Early requests kept with a middleware that passes every GET on** (`(req, next) => req.method === 'GET' ? next(req) : …`), from a package too | Early requests are GETs only, but any middleware sinter cannot read to call `next(req)` first turns them off for the app: `uploadProgress()` costs every page about a round trip. | upload |
 
 Already sufficient: slots that pass data (`Slot<T>`), component scripts with refs and state, `data-sn-model` on
 components (split, pickers), `data-sn-options` (palette), resource `order` re-sorting merged items (the whole

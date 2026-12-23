@@ -48,6 +48,10 @@ test('a request with no file of an <alloy-upload> goes on, whole', async () => {
   expect(seen).toEqual([['http://localhost/api/files', 5], ['http://localhost/api/tasks', 0], ['http://localhost/api/files', 3], ['http://localhost/api/files', 5]]);
 });
 
+test('a GET goes on as it is, as the function\'s first step: what sinter\'s build looks for', () => {
+  expect(uploadProgress.toString().replace(/\/\/.*$/gm, '').replace(/\s+/g, ' ')).toMatch(/=> \{ if \(req\.method === ["']GET["']\) return next\(req\);/);
+});
+
 test('an upload fails once nothing has moved for 30 seconds, and not before', async () => {
   let x!: FakeXhr;
   class FakeXhr {
