@@ -53,7 +53,7 @@ $event.detail.after }` (fixtures/manual.html).
 npm install @tiavision/sinter-alloy
 ```
 
-It needs `@tiaforge-ui/sinter` 0.23 or later and `@tiaforge-ui/temper` 0.5 or later (the `data-tm-*` attributes) in
+It needs `@tiaforge-ui/sinter` 0.26 or later and `@tiaforge-ui/temper` 0.5 or later (the `data-tm-*` attributes) in
 the app. An unreleased commit installs from GitHub as a tarball:
 `npm install https://codeload.github.com/tiavision/sinter-alloy/tar.gz/<commit>`.
 
@@ -451,13 +451,9 @@ import { uploadProgress } from '@tiavision/sinter-alloy';
 configure({ request: [uploadProgress()] });
 ```
 
-The page stays as it is. Such an upload also fails only after 30 seconds without movement; without the middleware sinter
-0.25 ends every request after 30 seconds, so a large file on a slow connection fails with "request timed out".
-
-With sinter 0.25 it has a cost: that version sends the first requests of a page early only when it can read that no middleware changes them, and
-it cannot read one from a package. With `uploadProgress()` they wait for the page's script, about one round trip later,
-on every page of the app; not those of an API with a `token`, and nothing changes where the config already has `header()`
-or a middleware that changes requests. To another origin, the browser asks the server first (a CORS preflight).
+The page stays as it is. Such an upload also fails once nothing has moved for 30 seconds; without the middleware, sinter
+sets an upload no time limit. Every GET goes on untouched, so sinter still sends a page's first requests early. To another
+origin, the browser asks the server first (a CORS preflight).
 
 A page that knows the amount itself puts a `progress` (0 to 1) on the file. A file on its way cannot be cancelled
 ([docs/DESIGN.md](docs/DESIGN.md), S18).

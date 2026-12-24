@@ -82,7 +82,7 @@ declare module '*/alloy-upload.html' {
   type UploadText = import('../../node_modules/@tiavision/sinter-alloy/sinter/sinter.types').UploadText;
   const Base: typeof import('@tiaforge-ui/sinter/runtime/components').Component;
   /** the base of `@tiavision/sinter-alloy/sinter/components/alloy-upload.ts`: props, events, refs and state as `alloy-upload.html` declares them */
-  export class AlloyUploadComponent extends Base<{ items: readonly Upload[]; label: string; accept?: string; multiple?: boolean; maxSize?: number; disabled?: boolean; text?: Partial<UploadText> }, { add: Upload; remove: Upload }, { zone: HTMLElementTagNameMap["div"]; choose: HTMLElementTagNameMap["button"]; input: HTMLElementTagNameMap["input"] }, { over: boolean; refused: any[] }> {}
+  export class AlloyUploadComponent extends Base<{ items: readonly Upload[]; label: string; accept?: string; multiple?: boolean; maxSize?: number; disabled?: boolean; text?: Partial<UploadText> }, { add: Upload; remove: Upload }, { zone: HTMLElementTagNameMap["div"]; choose: HTMLElementTagNameMap["button"]; input: HTMLElementTagNameMap["input"] }, { over: boolean; refused: any[]; going: any }> {}
 }
 declare module '*/alloy-virtual.html' {
   const Base: typeof import('@tiaforge-ui/sinter/runtime/components').Component;

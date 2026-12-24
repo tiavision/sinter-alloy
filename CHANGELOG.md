@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+### Breaking
+
+- It needs `@tiaforge-ui/sinter` 0.26 or later. No markup changes.
 
 ### Added
 
@@ -8,8 +12,7 @@
 - `<alloy-tabs>`: tabs and their panels; the selected one kept by the component, the page's state or the URL.
 - `<alloy-upload>`: files chosen or dropped, sent one after another by the page's action, each with its state.
 - `uploadProgress()`, a request middleware for the app's sinter config: the bar of the file being sent shows how much of it
-  is sent, and an upload fails only after 30 seconds without movement. With sinter 0.25 it turns off early requests for APIs
-  without a `token` ([README](README.md#alloy-upload)).
+  is sent, and the upload fails once nothing has moved for 30 seconds ([README](README.md#alloy-upload)).
 - Helpers `alloy.queued`, `alloy.sent` and `alloy.formData` for it.
 
 ## 0.3.0

@@ -55,7 +55,7 @@ that proves general and stable can later be generalised into a foundation packag
 It is laid out like sinter-mail:
 
 ```
-package.json        "sinter": "./sinter", exports "." → sinter/index.ts, peers: sinter >=0.23, temper >=0.4 (required)
+package.json        "sinter": "./sinter", exports "." → sinter/index.ts, peers: sinter >=0.26, temper >=0.5 (required)
 sinter/
   components/       public components (alloy-*), each <name>.html + <name>.ts
   components/internal/
@@ -477,8 +477,9 @@ Markup and props are in the README. Why they are as they are:
 - **Which file a request carries:** a middleware gets the encoded body, not the element. The file's name is looked for in the
   body's first 64 KB and its size compared, among the files the components on the page are sending. A request that carries
   none of them goes on untouched; fields of more than 64 KB before the file leave the bar without an amount.
-- **Opt-in**, since a middleware from a package turns off the early requests of sinter 0.25 for the whole app (S22). Measured with
-  100 ms per answer: a page's first request leaves at 230 ms instead of 110.
+- **Opt-in**, since the request middleware is the app's list and to another origin an upload whose amount is read costs a CORS
+  preflight. It passes every GET on first, in words sinter's build can read, so a page's early requests stay (S22; needs
+  sinter 0.26).
 - **Which file was answered:** the first without a result, from the queue's order. `$event.detail` in `then` would say
   it directly (S20).
 - The file input has `form=""`: a file input among a form's fields makes sinter send the form as multipart.
@@ -506,12 +507,12 @@ Markup and props are in the README. Why they are as they are:
 | S14 | **Refs inside a `<dialog>`**, or a documented way for a script to reach a deferred dialog's contents | A dialog's contents render when it opens, and its refs (the dialog itself included) are not set: the palette finds its dialog and field by query. | palette |
 | S15 | **`$locale` in an app without languages** (the base language, or the page's `lang`) | It is empty there; the pickers fall back to the `lang` attribute. | pickers |
 | S16 | (no longer needed: `uploadProgress()`, a request middleware here) **The amount of a request that is sent** | `fetch` does not tell it. | upload |
-| S17 | (done on sinter's main, after 0.25) **No 30 s limit on an upload** that is still moving (or a limit per action) | The request layer aborts every request after 30 s, the time to send its body included: 10 MB needs about 2.7 Mbit/s. | upload |
+| S17 | (done in sinter 0.26) **No 30 s limit on an upload** that is still moving (or a limit per action) | The request layer aborts every request after 30 s, the time to send its body included: 10 MB needs about 2.7 Mbit/s. | upload |
 | S18 | **Cancelling an action's request**, running or queued | A file on its way, or waiting behind others, cannot be taken back. | upload |
 | S19 | **A handler on a component's tag for an event the component declares hears only the component's own**, as `data-sn-model` does | A native `change` of a field inside, or the same event of a component in its slot, runs the page's `data-sn-on-change` too, with no `detail`. | multi-select, tabs |
-| S20 | (done on sinter's main, after 0.25) **`$event` in `then` and `catch`** (a bug: documented, and `sinter check` takes it, but it is `null` at runtime in 0.25) | The page cannot tell which event's request was answered. | upload |
+| S20 | (done in sinter 0.26) **`$event` in `then` and `catch`** (a bug: documented, and `sinter check` takes it, but it was `null` at runtime in 0.25) | The page cannot tell which event's request was answered. | upload |
 | S21 | **The mark stays after a pick** in a list with `aria-multiselectable` | In a text field sinter clears it, so picking neighbours with the keys starts from the top each time. | multi-select |
-| S22 | (tiaforge/sinter#205) **Early requests kept with a middleware that passes every GET on** (`(req, next) => req.method === 'GET' ? next(req) : …`), from a package too | Early requests are GETs only, but any middleware sinter cannot read to call `next(req)` first turns them off for the app: `uploadProgress()` costs every page about a round trip. | upload |
+| S22 | (done in sinter 0.26, tiaforge/sinter#205) **Early requests kept with a middleware that passes every GET on** (`(req, next) => req.method === 'GET' ? next(req) : …`), from a package too | Early requests are GETs only, but any middleware sinter cannot read to call `next(req)` first turned them off for the app in 0.25: `uploadProgress()` cost every page about a round trip. | upload |
 
 Already sufficient: slots that pass data (`Slot<T>`), component scripts with refs and state, `data-sn-model` on
 components (split, pickers), `data-sn-options` (palette), resource `order` re-sorting merged items (the whole
