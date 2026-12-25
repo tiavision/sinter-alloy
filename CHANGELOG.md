@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `<alloy-multiselect>` no longer sets temper's derived token `--tm-tone-ink`, which had no effect. It looks the same.
+
 ## 0.4.0
 
 ### Breaking
